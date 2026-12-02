@@ -3,7 +3,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
   max_raw_length constant int := 100;
   hidden_characters constant text :=
-    '[\x01-\x1f\x7f-\x9f​-‏‪-‮⁠-⁤⁦-⁩﻿]';
+    '[\x01-\x1f\x7f-\x9f\x200b-\x200f\x202a-\x202e\x2060-\x2064\x2066-\x2069\xfeff]';
   game quiz.games;
   nickname text;
   token text := quiz.new_token();

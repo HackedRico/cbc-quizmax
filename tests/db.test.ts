@@ -95,6 +95,52 @@ describe("joining", () => {
     expect(await rpcError("join_game", code, "Terp")).toBe("QZ423");
   });
 
+  it.each([
+    ["a control character", "Bell\u0007"],
+    ["a delete character", "Del\u007f"],
+    ["a zero width space", "Ter​p"],
+    ["a right to left mark", "Terp‏"],
+    ["a right to left override", "\u202eTerp"],
+    ["a word joiner", "Te⁠rp"],
+    ["an invisible plus", "Terp⁤"],
+    ["a right to left isolate", "⁧Terp"],
+    ["a pop directional isolate", "Terp⁩"],
+    ["a byte order mark", "﻿Terp"],
+  ])("rejects a nickname with %s", async (_, nickname) => {
+    const { code } = await newGame();
+    expect(await rpcError("join_game", code, nickname)).toBe("QZ422");
+  });
+
+  it("tells the player how to fix a nickname with hidden characters", async () => {
+    const { code } = await newGame();
+    await expect(rpc("join_game", code, "Ter​p")).rejects.toMatchObject({
+      code: "QZ422",
+      message: expect.stringMatching(/hidden characters/),
+    });
+  });
+
+  it("trims and collapses every kind of whitespace", async () => {
+    const { code } = await newGame();
+    expect(await rpc("join_game", code, "\tTerp \n  Bot\r\n")).toMatchObject({ nickname: "Terp Bot" });
+  });
+
+  it("accepts accents, other scripts and emoji", async () => {
+    const { code } = await newGame();
+    expect(await rpc("join_game", code, "Zoë 日本 🐢")).toMatchObject({ nickname: "Zoë 日本 🐢" });
+  });
+
+  it("keeps nicknames between 1 and 20 characters", async () => {
+    const { code } = await newGame();
+    expect(await rpcError("join_game", code, "   ")).toBe("QZ422");
+    expect(await rpcError("join_game", code, "x".repeat(21))).toBe("QZ422");
+    expect(await rpc("join_game", code, "x".repeat(20))).toMatchObject({ nickname: "x".repeat(20) });
+  });
+
+  it("rejects oversized input before normalizing it", async () => {
+    const { code } = await newGame();
+    expect(await rpcError("join_game", code, " ".repeat(10_000) + "Bob")).toBe("QZ422");
+  });
+
   it("keeps the tables out of reach of the API role", async () => {
     await expect(db.query("select * from quiz.players")).rejects.toThrow(/permission denied/);
   });

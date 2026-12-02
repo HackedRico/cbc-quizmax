@@ -1,0 +1,164 @@
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { beforeEach, describe, expect, it } from "vitest";
+
+const MIGRATION = readFileSync(new URL("../supabase/migrations/20261202220000_quiz.sql", import.meta.url), "utf8");
+const PASSCODE = "test-organizer-passcode-0123456789";
+
+const PACK = {
+  id: "sample",
+  title: "Sample pack",
+  questions: [
+    { prompt: "2 + 2?", choices: ["3", "4", "5", "22"], answer: 1, seconds: 20 },
+    { prompt: "Sky color?", choices: ["Blue", "Green"], answer: 0, seconds: 10 },
+  ],
+};
+
+let db: PGlite;
+
+async function rpc<T = unknown>(fn: string, ...args: unknown[]): Promise<T> {
+  const placeholders = args.map((_, i) => "$" + (i + 1)).join(", ");
+  const { rows } = await db.query<{ result: T }>(`select public.${fn}(${placeholders}) as result`, args);
+  const [row] = rows;
+  if (!row) throw new Error(`${fn} returned no row`);
+  return row.result;
+}
+
+async function rpcError(fn: string, ...args: unknown[]): Promise<string> {
+  try {
+    await rpc(fn, ...args);
+  } catch (error) {
+    return (error as { code?: string }).code ?? "unknown";
+  }
+  throw new Error(`${fn} succeeded but was expected to fail`);
+}
+
+async function asAdmin(sql: string): Promise<void> {
+  await db.exec(`reset role; ${sql}; set role anon;`);
+}
+
+async function openCurrentQuestion(): Promise<void> {
+  await asAdmin("update quiz.games set opens_at = now() - interval '2 seconds', closes_at = now() + interval '10 seconds'");
+}
+
+async function newGame(): Promise<{ code: string; host_token: string }> {
+  await rpc("load_pack", PASSCODE, JSON.stringify(PACK));
+  return rpc("create_game", PASSCODE, "sample", null);
+}
+
+beforeEach(async () => {
+  db = new PGlite();
+  await db.exec("create role anon; create role authenticated;");
+  await db.exec(MIGRATION);
+  await db.query("insert into quiz.organizer (passcode_hash) values (quiz.hash_token($1))", [PASSCODE]);
+  await db.exec("grant usage on schema public to anon; set role anon;");
+});
+
+describe("organizer calls", () => {
+  it("rejects a wrong passcode", async () => {
+    expect(await rpcError("load_pack", "nope", JSON.stringify(PACK))).toBe("QZ401");
+  });
+
+  it("rejects a pack whose answer is out of range", async () => {
+    const bad = { ...PACK, questions: [{ prompt: "Q", choices: ["a", "b"], answer: 2, seconds: 20 }] };
+    expect(await rpcError("load_pack", PASSCODE, JSON.stringify(bad))).toBe("QZ422");
+  });
+
+  it("rejects a pack with a missing field", async () => {
+    const bad = { ...PACK, questions: [{ prompt: "Q", choices: ["a", "b"], answer: 0 }] };
+    expect(await rpcError("load_pack", PASSCODE, JSON.stringify(bad))).toBe("QZ422");
+  });
+
+  it("creates a game with a reserved code once", async () => {
+    await rpc("load_pack", PASSCODE, JSON.stringify(PACK));
+    const game = await rpc<{ code: string }>("create_game", PASSCODE, "sample", "482913");
+    expect(game.code).toBe("482913");
+    expect(await rpcError("create_game", PASSCODE, "sample", "482913")).toBe("QZ409");
+  });
+});
+
+describe("joining", () => {
+  it("rejects a nickname that differs only by case", async () => {
+    const { code } = await newGame();
+    await rpc("join_game", code, "Terp");
+    expect(await rpcError("join_game", code, " terp ")).toBe("QZ409");
+  });
+
+  it("rejects an unknown code and a locked game", async () => {
+    const { code, host_token } = await newGame();
+    expect(await rpcError("join_game", "000000", "Terp")).toBe("QZ404");
+    await rpc("host_set_join_locked", host_token, true);
+    expect(await rpcError("join_game", code, "Terp")).toBe("QZ423");
+  });
+
+  it("keeps the tables out of reach of the API role", async () => {
+    await expect(db.query("select * from quiz.players")).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("a full game", () => {
+  it("scores, ranks and reveals only after the question closes", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await rpc<{ token: string }>("join_game", code, "Alice");
+    const bob = await rpc<{ token: string }>("join_game", code, "Bob");
+
+    await rpc("host_advance", host_token, "lobby", 0);
+    const early = await rpc<{ status: string }>("submit_answer", alice.token, 0, 1);
+    expect(early.status).toBe("early");
+
+    await openCurrentQuestion();
+    const during = await rpc<Record<string, unknown>>("player_state", alice.token);
+    expect(during.phase).toBe("question");
+    expect(during.prompt).toBe("2 + 2?");
+    expect(during.answer).toBeNull();
+
+    expect(await rpc("submit_answer", alice.token, 0, 1)).toMatchObject({ status: "locked", choice: 1 });
+    expect(await rpc("submit_answer", alice.token, 0, 3)).toMatchObject({ status: "locked", choice: 1 });
+    await rpc("submit_answer", bob.token, 0, 0);
+
+    await rpc("host_advance", host_token, "question", 0);
+    const repeated = await rpc<{ phase: string }>("host_advance", host_token, "question", 0);
+    expect(repeated.phase).toBe("reveal");
+    expect(await rpc("submit_answer", bob.token, 0, 1)).toMatchObject({ status: "closed" });
+
+    const aliceResult = await rpc<Record<string, number>>("player_state", alice.token);
+    expect(aliceResult).toMatchObject({ answer: 1, my_choice: 1, rank: 1 });
+    expect(aliceResult.my_points).toBeGreaterThan(900);
+    expect(aliceResult.total).toBe(aliceResult.my_points);
+    expect(await rpc("player_state", bob.token)).toMatchObject({ my_points: 0, total: 0, rank: 2 });
+
+    const host = await rpc<Record<string, unknown>>("host_state", host_token);
+    expect(host.distribution).toEqual([1, 1, 0, 0]);
+    expect(host.answered).toBe(2);
+    expect((host.leaders as { nickname: string }[]).map((l) => l.nickname)).toEqual(["Alice", "Bob"]);
+
+    await rpc("host_advance", host_token, "reveal", 0);
+    expect(await rpcError("join_game", code, "Late")).toBe("QZ423");
+    await openCurrentQuestion();
+    await rpc("submit_answer", bob.token, 1, 0);
+    await rpc("host_advance", host_token, "question", 1);
+    expect(await rpc("host_advance", host_token, "reveal", 1)).toMatchObject({ phase: "final" });
+    expect(await rpc("player_state", bob.token)).toMatchObject({ phase: "final" });
+
+    expect(await rpc("end_game", host_token)).toBe(true);
+    expect(await rpc("player_state", alice.token)).toMatchObject({ status: "gone" });
+    expect(await rpc("host_state", host_token)).toMatchObject({ status: "gone" });
+  });
+
+  it("rejects an answer after the grace period", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await rpc<{ token: string }>("join_game", code, "Alice");
+    await rpc("host_advance", host_token, "lobby", 0);
+    await asAdmin("update quiz.games set opens_at = now() - interval '30 seconds', closes_at = now() - interval '3 seconds'");
+    expect(await rpc("submit_answer", alice.token, 0, 1)).toMatchObject({ status: "late" });
+  });
+
+  it("hides a kicked player from the leaderboard and tells their phone", async () => {
+    const { code, host_token } = await newGame();
+    const troll = await rpc<{ token: string }>("join_game", code, "Troll");
+    const lobby = await rpc<{ lobby: { id: string }[] }>("host_state", host_token);
+    await rpc("host_kick", host_token, lobby.lobby.at(0)?.id);
+    expect(await rpc("player_state", troll.token)).toMatchObject({ status: "kicked" });
+    expect(await rpc("host_state", host_token)).toMatchObject({ player_count: 0, lobby: [] });
+  });
+});

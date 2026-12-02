@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+packs/private/
+.vercel/
+.DS_Store
+*.tsbuildinfo

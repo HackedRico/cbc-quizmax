@@ -4,7 +4,7 @@ import { rpc } from "../../lib/api.ts";
 import { clearHostToken, takeHostToken } from "../../lib/session.ts";
 import { ChoiceMark, choiceClass } from "../../ui/choices.tsx";
 import { useNow } from "../../ui/useNow.ts";
-import type { HostedGame, Leader } from "./state.ts";
+import type { HostedGame, Leader } from "../../lib/contract.ts";
 import { type HostGame, useHostGame } from "./useHostGame.ts";
 
 export function HostPage(): ReactElement {

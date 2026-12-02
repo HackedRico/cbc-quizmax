@@ -1,4 +1,4 @@
-import type { PlayerState } from "./state.ts";
+import type { PlayerState } from "../../lib/contract.ts";
 
 export type PendingAnswer = { position: number; choice: number; status: "sending" | "locked" | "late" };
 

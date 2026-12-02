@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { playerStateSchema, submitReplySchema } from "../web/src/features/play/index.ts";
 import { ServerClock, parseInstant } from "../web/src/lib/clock.ts";
+import { playerStateSchema, submitReplySchema } from "../web/src/lib/contract.ts";
 import type { Rpc, RpcResult } from "../web/src/lib/rpc.ts";
 import { nextPollDelay, retryDelay, sleep } from "../web/src/lib/timing.ts";
 import { fail, organizerRpc } from "./env.ts";

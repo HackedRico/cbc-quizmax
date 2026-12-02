@@ -3,7 +3,7 @@ import { ServerClock } from "../../lib/clock.ts";
 import type { Rpc } from "../../lib/rpc.ts";
 import { nextPollDelay, retryDelay, sleep } from "../../lib/timing.ts";
 import type { PendingAnswer } from "./screen.ts";
-import { type PlayerState, playerStateSchema, submitReplySchema } from "./state.ts";
+import { type PlayerState, playerStateSchema, submitReplySchema } from "../../lib/contract.ts";
 
 const OFFLINE_AFTER_FAILURES = 2;
 const SUBMIT_ATTEMPTS = 6;

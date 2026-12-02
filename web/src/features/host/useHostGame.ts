@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ServerClock } from "../../lib/clock.ts";
 import type { Rpc } from "../../lib/rpc.ts";
 import { POLL_MS, retryDelay } from "../../lib/timing.ts";
-import { type HostState, hostStateSchema } from "./state.ts";
+import { type HostState, hostStateSchema } from "../../lib/contract.ts";
 
 const OFFLINE_AFTER_FAILURES = 2;
 

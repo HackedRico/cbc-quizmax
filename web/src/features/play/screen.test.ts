@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deriveScreen } from "./screen.ts";
-import type { ActiveGame } from "./state.ts";
+import type { ActiveGame } from "../../lib/contract.ts";
 
 const OPENS = 10_000;
 const CLOSES = 30_000;

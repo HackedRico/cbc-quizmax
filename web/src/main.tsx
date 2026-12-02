@@ -1,10 +1,16 @@
 import "./lib/zod-without-eval.ts";
-import { type ReactElement, StrictMode, useEffect, useState } from "react";
+import { lazy, type ReactElement, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { HostPage } from "./features/host/index.ts";
 import { JoinPage } from "./features/join/index.ts";
 import { PlayPage } from "./features/play/index.ts";
+import "@fontsource/lora/400.css";
+import "@fontsource/lora/500.css";
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
 import "./styles.css";
+
+const HostPage = lazy(() => import("./features/host/index.ts").then(({ HostPage }) => ({ default: HostPage })));
 
 function App(): ReactElement {
   const [path, setPath] = useState(location.pathname);
@@ -18,7 +24,11 @@ function App(): ReactElement {
     case "/play":
       return <PlayPage />;
     case "/host":
-      return <HostPage />;
+      return (
+        <Suspense fallback={<main className="projector message">Connecting…</main>}>
+          <HostPage />
+        </Suspense>
+      );
     default:
       return <JoinPage />;
   }

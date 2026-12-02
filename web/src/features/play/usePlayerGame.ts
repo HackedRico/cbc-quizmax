@@ -59,7 +59,7 @@ export function usePlayerGame(token: string, rpc: Rpc): PlayerGame {
       stateRef.current = next;
       setState(next);
       if (next.status === "ok") {
-        schedule(nextPollDelay({ phase: next.phase, nowMs: clock.now(), closesAtMs: next.closes_at }));
+        schedule(nextPollDelay({ phase: next.phase, nowMs: clock.now(), opensAtMs: next.opens_at, closesAtMs: next.closes_at }));
       }
     }
 

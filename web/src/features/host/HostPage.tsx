@@ -9,8 +9,11 @@ import type { HostedGame, Leader } from "../../lib/contract.ts";
 import { askPlayAgain, confirmEndGame, HostMenu, type MenuView } from "./HostMenu.tsx";
 import { type HostGame, useHostGame } from "./useHostGame.ts";
 
+const REPLACE_TOKEN_PROMPT =
+  "This link opens a different game than the one this screen runs now. Switch this screen to the game in the link?";
+
 export function HostPage(): ReactElement {
-  const [token] = useState(takeHostToken);
+  const [token] = useState(() => takeHostToken(() => confirm(REPLACE_TOKEN_PROMPT)));
   if (!token) {
     return (
       <main className="projector message">
@@ -73,6 +76,11 @@ function HostView({ token }: { token: string }): ReactElement {
       <header className="projector-bar">
         <span className="brand">CBC Quizmax · {state.title}</span>
         <span className="bar-end">
+          {game.actionError && (
+            <span className="error" role="alert">
+              {game.actionError}
+            </span>
+          )}
           <span className="muted">
             {game.offline ? "Reconnecting…" : `Join at ${location.host} · code ${formatCode(state.code)}`}
           </span>
@@ -126,6 +134,8 @@ function NextButton({ game, label }: { game: HostGame; label: string }): ReactEl
   );
 }
 
+const BULK_REMOVE_SECONDS = 30;
+
 function Lobby({ game, state }: { game: HostGame; state: HostedGame }): ReactElement {
   const joinUrl = `${location.origin}/?code=${state.code}`;
   const [qr, setQr] = useState<string | null>(null);
@@ -144,7 +154,19 @@ function Lobby({ game, state }: { game: HostGame; state: HostedGame }): ReactEle
         <h1>
           {state.player_count} {state.player_count === 1 ? "player" : "players"}
         </h1>
-        <p className="hint">Click a name to remove it.</p>
+        <p className="hint">
+          Click a name to remove it.{" "}
+          <button
+            type="button"
+            className="link-button"
+            disabled={game.busy}
+            onClick={() => {
+              if (confirm(`Remove every player who joined in the last ${BULK_REMOVE_SECONDS} seconds?`)) game.kickRecent(BULK_REMOVE_SECONDS);
+            }}
+          >
+            Remove everyone from the last {BULK_REMOVE_SECONDS} seconds
+          </button>
+        </p>
         <ul className="names">
           {(state.lobby ?? []).map((player) => (
             <li key={player.id}>

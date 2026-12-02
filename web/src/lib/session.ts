@@ -19,11 +19,12 @@ export function clearPlayerSession(): void {
   localStorage.removeItem(PLAYER_KEY);
 }
 
-/** Move a host token from the URL fragment into storage so it never stays visible on the projector. */
-export function takeHostToken(): string | null {
+/** Move a host token from the URL fragment into storage, asking before it replaces a different stored token. */
+export function takeHostToken(confirmReplace: () => boolean): string | null {
   const fromHash = new URLSearchParams(location.hash.slice(1)).get("token");
   if (fromHash) {
-    localStorage.setItem(HOST_KEY, fromHash);
+    const stored = localStorage.getItem(HOST_KEY);
+    if (stored === null || stored === fromHash || confirmReplace()) localStorage.setItem(HOST_KEY, fromHash);
     history.replaceState(null, "", location.pathname);
   }
   return localStorage.getItem(HOST_KEY);

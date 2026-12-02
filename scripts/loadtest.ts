@@ -9,7 +9,7 @@ const settings = {
   packId: process.argv[2] ?? "sample",
   code: process.env.CODE ?? null,
   players: Number(process.env.PLAYERS ?? 300),
-  joinWindowMs: Number(process.env.JOIN_WINDOW_MS ?? 20_000),
+  joinWindowMs: Number(process.env.JOIN_WINDOW_MS ?? 40_000),
   lobbyMs: Number(process.env.LOBBY_MS ?? 5_000),
   revealMs: Number(process.env.REVEAL_MS ?? 8_000),
   talkMs: Number(process.env.TALK_MS ?? 10_000),
@@ -34,7 +34,9 @@ function timed(rpc: Rpc): Rpc {
     const started = performance.now();
     const result = await rpc(fn, args, timeoutMs);
     const label = result.kind === "rejected" ? result.code : result.kind;
-    latencies.set(fn, [...(latencies.get(fn) ?? []), performance.now() - started]);
+    const samples = latencies.get(fn) ?? [];
+    samples.push(performance.now() - started);
+    latencies.set(fn, samples);
     const counts = outcomes.get(fn) ?? new Map<string, number>();
     counts.set(label, (counts.get(label) ?? 0) + 1);
     outcomes.set(fn, counts);
@@ -73,13 +75,13 @@ async function bot(rpc: Rpc, code: string, index: number, stop: AbortSignal): Pr
     if (state.status !== "ok") return;
     clock.observe(state.server_now, sentAt, Date.now());
 
-    if (state.phase === "question" && !answered.has(state.position) && state.opens_at !== null && state.closes_at !== null) {
+    if (state.phase === "question" && !answered.has(state.position) && state.choices !== null && state.opens_at !== null && state.closes_at !== null) {
       answered.add(state.position);
       const thinkMs = 1500 + Math.random() * (state.closes_at - state.opens_at) * 0.5;
       await sleep(Math.max(0, state.opens_at - clock.now()) + thinkMs);
-      await answer(rpc, token, state.position, Math.floor(Math.random() * (state.choices?.length ?? 4)));
+      await answer(rpc, token, state.position, Math.floor(Math.random() * state.choices.length));
     }
-    await sleep(nextPollDelay({ phase: state.phase, nowMs: clock.now(), closesAtMs: state.closes_at }));
+    await sleep(nextPollDelay({ phase: state.phase, nowMs: clock.now(), opensAtMs: state.opens_at, closesAtMs: state.closes_at }));
   }
 }
 

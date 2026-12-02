@@ -34,6 +34,10 @@ describe("deriveScreen", () => {
     expect(deriveScreen(question(), OPENS - 2500, null)).toMatchObject({ kind: "getReady", secondsLeft: 3 });
   });
 
+  it("keeps showing get ready until a poll brings the question text", () => {
+    expect(deriveScreen(question({ prompt: null, choices: null }), OPENS + 300, null)).toMatchObject({ kind: "getReady", secondsLeft: 0 });
+  });
+
   it("shows the choices while the question is open", () => {
     expect(deriveScreen(question(), OPENS + 5000, null)).toMatchObject({ kind: "question", secondsLeft: 15 });
   });

@@ -6,8 +6,6 @@ Follow these steps to run a CBC Quizmax game at a workshop. The steps assume a f
 
 Do these steps in order on the laptop that has `.env.local`.
 
-`game:create` and `loadtest` delete every game older than 12 hours. After you create the event game, do not create another game and do not run the load test until the event ends.
-
 1. Validate the event pack. Fix every error it prints, and check the answer key letters.
 
 	```bash
@@ -56,7 +54,7 @@ Do not run the load test on the event day.
 
 ## During the game
 
-**Next** moves the game forward. Space, the right arrow key, and Enter do the same on the projector, so a presentation clicker works. One round goes through these screens:
+**Next** moves the game forward. Space, the right arrow key, and Enter do the same on the projector, so a presentation clicker works. Holding a key down advances the game once. One round goes through these screens:
 
 1. **Start quiz** in the lobby starts a 6 second countdown on the projector and on every phone.
 2. The question opens. Players answer on their phones.
@@ -91,10 +89,11 @@ You can remove players only from the lobby screen. The lobby list shows the 80 n
 
 ### A question has a typo
 
-You cannot edit a question during a game. Loading the pack again does not change a game that exists. Skip the question with **Next**:
+You cannot edit a question during a game. Loading the pack again does not change a game that exists. Skip the question with **Next**.
 
-- To skip before anyone answers, press Space during the 6 second countdown. The question closes and nobody scores on it. Then click **Next question**.
-- After the question opens, click **Show answer** and then **Next question**. Players who already answered keep their points.
+1. Wait for the question to open. A key press during the 6 second countdown does nothing.
+2. Click **Show answer**. Players who already answered keep their points.
+3. Click **Next question**.
 
 Fix the pack file after the event.
 

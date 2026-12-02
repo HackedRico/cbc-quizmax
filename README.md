@@ -33,18 +33,17 @@ Phones poll every 3 to 8 seconds, depending on the phase, and once more right af
 	```
 
 3. Open `.env.local`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from the Supabase project's API settings.
-4. Delete the `ORGANIZER_PASSCODE` line from `.env.local`. The next step writes a real passcode, and it keeps any value it finds, including the placeholder.
-5. In the Supabase SQL editor, run each file in `supabase/migrations` in filename order.
-6. Generate the organizer passcode.
+4. In the Supabase SQL editor, run each file in `supabase/migrations` in filename order.
+5. Generate the organizer passcode.
 
 	```bash
 	npm run passcode
 	```
 
-	The script appends `ORGANIZER_PASSCODE` to `.env.local` and prints an `insert` statement. The statement holds a SHA-256 hash of the passcode, not the passcode.
+	The script replaces an `ORGANIZER_PASSCODE` value shorter than 24 characters, such as the placeholder from `.env.example`, with a random passcode. When it writes a new passcode, it makes `.env.local` readable and writable only by your user. It then prints an `insert` statement. The statement holds a SHA-256 hash of the passcode, not the passcode.
 
-7. Run the printed statement once in the Supabase SQL editor.
-8. Start the dev server.
+6. Run the printed statement once in the Supabase SQL editor.
+7. Start the dev server.
 
 	```bash
 	npm run dev
@@ -96,7 +95,7 @@ Create a game from a loaded pack. The code argument is optional. Without it, the
 npm run game:create -- <pack-id> [code]
 ```
 
-The command prints the game code, the join link, and the projector link. The projector link carries the host token. Keep it private. Creating a game also deletes every game older than 12 hours.
+The command prints the game code, the join link, and the projector link. The projector link carries the host token. Keep it private. Creating a game also deletes every game older than 72 hours.
 
 Delete a game and all its players and answers:
 
@@ -104,13 +103,13 @@ Delete a game and all its players and answers:
 npm run game:delete -- <code>
 ```
 
-Print the organizer passcode hash again, or create a passcode if `.env.local` has none:
+Print the organizer passcode hash again, or create a passcode if `.env.local` has none or only the placeholder:
 
 ```bash
 npm run passcode
 ```
 
-Run a load test against the Supabase project. It creates a game, joins bot players, plays every question, and ends the game. Like `game:create`, it deletes every game older than 12 hours. The pack defaults to `sample`. The environment variables `PLAYERS`, `CODE`, `JOIN_WINDOW_MS`, `LOBBY_MS`, and `REVEAL_MS` change the run. `PLAYERS` defaults to 300.
+Run a load test against the Supabase project. It creates a game, joins bot players, plays every question, and ends the game. Like `game:create`, it deletes every game older than 72 hours. The pack defaults to `sample`. The environment variables `PLAYERS`, `CODE`, `JOIN_WINDOW_MS`, `LOBBY_MS`, `REVEAL_MS`, and `TALK_MS` change the run. `PLAYERS` defaults to 300.
 
 ```bash
 npm run loadtest -- [pack-id]
@@ -175,7 +174,7 @@ The site has no login. It uses one public key and three secrets.
 
 The tables live in the `quiz` schema. The migration revokes access to that schema from `public` and enables row level security with no policies. The Supabase API cannot read or write the tables. Phones and the projector reach the data only through the `security definer` functions in the `public` schema. Do not add `quiz` to the exposed schemas in the Supabase API settings.
 
-The app stores nicknames and answers. It asks for no email or account. `create_game` deletes every game older than 12 hours. **End game and delete data** on the podium screen deletes the current game at once.
+The app stores nicknames and answers. It asks for no email or account. `create_game` deletes every game older than 72 hours. **End game and delete data** on the podium screen deletes the current game at once.
 
 ## License
 

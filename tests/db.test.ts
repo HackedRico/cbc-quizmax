@@ -90,6 +90,19 @@ describe("organizer calls", () => {
   });
 });
 
+describe("starting a game from the browser", () => {
+  it("lists loaded packs for the organizer, without their questions", async () => {
+    await rpc("load_pack", PASSCODE, JSON.stringify(PACK));
+    expect(await rpc("organizer_packs", PASSCODE)).toEqual([{ id: "sample", title: "Sample pack", question_count: 2 }]);
+  });
+
+  it("rejects a wrong or missing passcode", async () => {
+    await rpc("load_pack", PASSCODE, JSON.stringify(PACK));
+    expect(await rpcError("organizer_packs", "nope")).toBe("QZ401");
+    expect(await rpcError("organizer_packs", null)).toBe("QZ401");
+  });
+});
+
 describe("joining", () => {
   it("rejects a nickname that differs only by case", async () => {
     const { code } = await newGame();

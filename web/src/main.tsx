@@ -1,3 +1,4 @@
+import "./lib/zod-without-eval.ts";
 import { type ReactElement, StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { HostPage } from "./features/host/index.ts";

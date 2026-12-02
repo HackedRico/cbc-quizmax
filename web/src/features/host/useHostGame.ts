@@ -73,8 +73,10 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
   const advance = useCallback(() => {
     const current = stateRef.current;
     if (current?.status !== "ok" || busy) return;
+    const counting = current.phase === "question" && current.opens_at !== null && clock.now() < current.opens_at;
+    if (counting) return;
     void run("host_advance", { p_phase: current.phase, p_position: current.position });
-  }, [run, busy]);
+  }, [run, busy, clock]);
 
   return {
     state,

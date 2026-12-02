@@ -69,9 +69,21 @@ function HostView({ token, onStartNew }: { token: string; onStartNew: () => void
       <main className="projector message">
         <h1>This game is over</h1>
         <p className="lede">Its data is deleted.</p>
-        <button type="button" className="button primary" onClick={onStartNew}>
-          Start a new game
-        </button>
+        <div className="start-actions">
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              clearHostToken();
+              location.assign("/");
+            }}
+          >
+            Close
+          </button>
+          <button type="button" className="button primary" onClick={onStartNew}>
+            Start a new game
+          </button>
+        </div>
       </main>
     );
   }

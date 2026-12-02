@@ -1,9 +1,11 @@
-import { type FormEvent, type ReactElement, useState } from "react";
+import { type FormEvent, type ReactElement, useRef, useState } from "react";
 import { rpc } from "../../lib/api.ts";
 import { createdGameSchema, ORGANIZER_PASSCODE_MIN_LENGTH, type Pack, packListSchema } from "../../lib/contract.ts";
 import type { RpcResult } from "../../lib/rpc.ts";
 
 const OFFLINE_MESSAGE = "Can't reach the game server. Check the Wi-Fi and try again.";
+const UNREAD_GAME_MESSAGE =
+  "The game may have started, but this screen could not read the reply. Reload the page. If the code is then in use, end that game with npm run game:delete.";
 const SHORT_PASSCODE_MESSAGE = `The organizer passcode has at least ${ORGANIZER_PASSCODE_MIN_LENGTH} characters. Check that you copied all of it.`;
 
 type Step = { kind: "passcode" } | { kind: "pack"; passcode: string; packs: Pack[] };
@@ -13,11 +15,15 @@ export function StartGame({ onStarted }: { onStarted: (hostToken: string) => voi
   const [step, setStep] = useState<Step>({ kind: "passcode" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
 
   async function call(fn: string, args: Record<string, unknown>): Promise<unknown> {
+    if (inFlight.current) return undefined;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     const result = await rpc(fn, args);
+    inFlight.current = false;
     setBusy(false);
     if (result.kind !== "ok") {
       setError(failureMessage(result));
@@ -46,7 +52,7 @@ export function StartGame({ onStarted }: { onStarted: (hostToken: string) => voi
     if (data === undefined) return;
     const created = createdGameSchema.safeParse(data);
     if (!created.success) {
-      setError(OFFLINE_MESSAGE);
+      setError(UNREAD_GAME_MESSAGE);
       return;
     }
     setStep({ kind: "passcode" });
@@ -97,13 +103,13 @@ function PasscodeForm({
         id="organizer-passcode"
         className="input"
         type="password"
-        autoComplete="current-password"
+        autoComplete="off"
         spellCheck={false}
         required
         value={passcode}
         onChange={(event) => setPasscode(event.target.value)}
       />
-      <p className="hint">This screen never saves the passcode.</p>
+      <p className="hint">This screen never saves the passcode. On a laptop that isn't yours, don't let the browser save it either.</p>
       {error && (
         <p className="error" role="alert">
           {error}
@@ -140,7 +146,9 @@ function PackForm({
     return (
       <div className="stack fill">
         <h1>No packs yet</h1>
-        <p className="lede">Load a pack with `npm run packs:load`, then come back to this screen.</p>
+        <p className="lede">
+          Load a pack with <code>npm run packs:load</code>, then come back to this screen.
+        </p>
         <button type="button" className="button push-down" onClick={onBack}>
           Back
         </button>

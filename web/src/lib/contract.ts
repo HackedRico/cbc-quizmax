@@ -69,3 +69,9 @@ export const hostStateSchema = z.discriminatedUnion("status", [
 export type HostState = z.infer<typeof hostStateSchema>;
 export type HostedGame = z.infer<typeof hostedGame>;
 export type Leader = z.infer<typeof leader>;
+
+const pack = z.object({ id: z.string(), title: z.string(), question_count: z.int() });
+
+export const hostPacksSchema = z.array(pack);
+
+export type Pack = z.infer<typeof pack>;

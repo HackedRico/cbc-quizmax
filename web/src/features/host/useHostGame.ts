@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ServerClock } from "../../lib/clock.ts";
-import type { Rpc } from "../../lib/rpc.ts";
+import type { Rpc, RpcResult } from "../../lib/rpc.ts";
 import { POLL_MS, retryDelay } from "../../lib/timing.ts";
-import { type HostState, hostStateSchema } from "../../lib/contract.ts";
+import { type HostState, hostPacksSchema, hostStateSchema, type Pack } from "../../lib/contract.ts";
 
 const OFFLINE_AFTER_FAILURES = 2;
 
@@ -15,6 +15,8 @@ export type HostGame = {
   setJoinLocked: (locked: boolean) => void;
   kick: (playerId: string) => void;
   end: () => Promise<boolean>;
+  restart: (packId: string | null) => Promise<string | null>;
+  listPacks: () => Promise<Pack[] | string>;
 };
 
 /** Poll the host view every second and run host actions, refreshing right after each one. */
@@ -88,6 +90,18 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
     void run("host_advance", { p_phase: current.phase, p_position: current.position });
   }, [run, busy, clock]);
 
+  const restart = useCallback(
+    async (packId: string | null) => failureMessage(await run("host_restart", { p_pack_id: packId })),
+    [run],
+  );
+
+  const listPacks = useCallback(async () => {
+    const result = await rpc("host_packs", { p_host_token: token });
+    const parsed = result.kind === "ok" ? hostPacksSchema.safeParse(result.data) : null;
+    if (parsed?.success) return parsed.data;
+    return failureMessage(result) ?? "The pack list came back in a shape this page does not read. Reload the page.";
+  }, [rpc, token]);
+
   return {
     state,
     offline: failures >= OFFLINE_AFTER_FAILURES,
@@ -97,5 +111,22 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
     setJoinLocked: (locked) => void run("host_set_join_locked", { p_locked: locked }),
     kick: (playerId) => void run("host_kick", { p_player: playerId }),
     end: async () => (await run("end_game", {})).kind === "ok",
+    restart,
+    listPacks,
   };
+}
+
+function failureMessage(result: RpcResult): string | null {
+  switch (result.kind) {
+    case "ok":
+      return null;
+    case "rejected":
+      return result.message;
+    case "offline":
+      return "No connection to the game server. Check the Wi-Fi and try again.";
+    default: {
+      const exhaustive: never = result;
+      return exhaustive;
+    }
+  }
 }

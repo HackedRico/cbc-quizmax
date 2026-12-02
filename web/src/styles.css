@@ -802,3 +802,109 @@ button {
     transform: none;
   }
 }
+
+.bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: calc(var(--u) * 1.5);
+}
+
+.menu-button {
+  padding: 0.3em 0.9em;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.menu-button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.podium-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 1);
+}
+
+.host-menu {
+  width: min(560px, 92vw);
+  max-height: 88vh;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 17px;
+}
+
+.host-menu::backdrop {
+  background: rgb(26 26 24 / 55%);
+}
+
+.menu-body {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.menu-body h2 {
+  font-size: 26px;
+  letter-spacing: -0.3px;
+}
+
+.menu-body > .button {
+  align-self: flex-end;
+}
+
+.menu-actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.menu-action {
+  width: 100%;
+  padding: 14px 18px;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.menu-action span {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.menu-action:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.menu-action.danger strong {
+  color: var(--accent-ink);
+}
+
+.menu-action:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.menu-button:focus-visible,
+.menu-action:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}

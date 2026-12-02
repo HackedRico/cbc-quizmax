@@ -1,8 +1,12 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
 
-const MIGRATION = readFileSync(new URL("../supabase/migrations/20261202220000_quiz.sql", import.meta.url), "utf8");
+const MIGRATIONS_DIR = new URL("../supabase/migrations/", import.meta.url);
+const MIGRATIONS = readdirSync(MIGRATIONS_DIR)
+  .filter((name) => name.endsWith(".sql"))
+  .toSorted()
+  .map((name) => readFileSync(new URL(name, MIGRATIONS_DIR), "utf8"));
 const PASSCODE = "test-organizer-passcode-0123456789";
 
 const PACK = {
@@ -49,7 +53,7 @@ async function newGame(): Promise<{ code: string; host_token: string }> {
 beforeEach(async () => {
   db = new PGlite();
   await db.exec("create role anon; create role authenticated;");
-  await db.exec(MIGRATION);
+  for (const migration of MIGRATIONS) await db.exec(migration);
   await db.query("insert into quiz.organizer (passcode_hash) values (quiz.hash_token($1))", [PASSCODE]);
   await db.exec("grant usage on schema public to anon; set role anon;");
 });
@@ -143,6 +147,36 @@ describe("a full game", () => {
     expect(await rpc("end_game", host_token)).toBe(true);
     expect(await rpc("player_state", alice.token)).toMatchObject({ status: "gone" });
     expect(await rpc("host_state", host_token)).toMatchObject({ status: "gone" });
+  });
+
+  it("ignores a reveal pressed during the countdown", async () => {
+    const { code, host_token } = await newGame();
+    await rpc("join_game", code, "Alice");
+    await rpc("host_advance", host_token, "lobby", 0);
+    expect(await rpc("host_advance", host_token, "question", 0)).toMatchObject({ phase: "question", position: 0 });
+  });
+
+  it("confirms a recorded answer even when the retry arrives late", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await rpc<{ token: string }>("join_game", code, "Alice");
+    await rpc("host_advance", host_token, "lobby", 0);
+    await openCurrentQuestion();
+    await rpc("submit_answer", alice.token, 0, 2);
+    await asAdmin("update quiz.games set closes_at = now() - interval '10 seconds'");
+    expect(await rpc("submit_answer", alice.token, 0, 2)).toMatchObject({ status: "locked", choice: 2 });
+  });
+
+  it("commits answers without waiting for a disk flush", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await rpc<{ token: string }>("join_game", code, "Alice");
+    await rpc("host_advance", host_token, "lobby", 0);
+    await openCurrentQuestion();
+    const setting = await db.transaction(async (tx) => {
+      await tx.query("select public.submit_answer($1, 0, 1)", [alice.token]);
+      const { rows } = await tx.query<{ value: string }>("select current_setting('synchronous_commit') as value");
+      return rows[0]?.value;
+    });
+    expect(setting).toBe("off");
   });
 
   it("rejects an answer after the grace period", async () => {

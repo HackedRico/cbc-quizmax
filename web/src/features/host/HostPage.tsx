@@ -1,0 +1,277 @@
+import QRCode from "qrcode";
+import { type ReactElement, useEffect, useState } from "react";
+import { rpc } from "../../lib/api.ts";
+import { clearHostToken, takeHostToken } from "../../lib/session.ts";
+import { ChoiceMark, choiceClass } from "../../ui/choices.tsx";
+import { useNow } from "../../ui/useNow.ts";
+import type { HostedGame, Leader } from "../../lib/contract.ts";
+import { type HostGame, useHostGame } from "./useHostGame.ts";
+
+export function HostPage(): ReactElement {
+  const [token] = useState(takeHostToken);
+  if (!token) {
+    return (
+      <main className="projector message">
+        <h1>No game on this screen</h1>
+        <p className="lede">Open the host link that `npm run game:create` printed.</p>
+      </main>
+    );
+  }
+  return <HostView token={token} />;
+}
+
+function HostView({ token }: { token: string }): ReactElement {
+  const game = useHostGame(token, rpc);
+  const now = useNow(game.clock);
+  const state = game.state;
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || event.target instanceof HTMLButtonElement) return;
+      if (event.key === " " || event.key === "ArrowRight" || event.key === "Enter") {
+        event.preventDefault();
+        game.advance();
+      }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [game.advance]);
+
+  if (!state) {
+    return <main className="projector message">Connecting…</main>;
+  }
+  if (state.status === "gone") {
+    return (
+      <main className="projector message">
+        <h1>This game is over</h1>
+        <p className="lede">Its data is deleted.</p>
+        <button
+          type="button"
+          className="button"
+          onClick={() => {
+            clearHostToken();
+            location.assign("/");
+          }}
+        >
+          Close
+        </button>
+      </main>
+    );
+  }
+
+  return (
+    <main className="projector">
+      <header className="projector-bar">
+        <span className="brand">CBC Quizmax · {state.title}</span>
+        <span className="muted">
+          {game.offline ? "Reconnecting…" : `Join at ${location.host} · code ${formatCode(state.code)}`}
+        </span>
+      </header>
+      <PhaseView game={game} state={state} now={now} />
+    </main>
+  );
+}
+
+function PhaseView({ game, state, now }: { game: HostGame; state: HostedGame; now: number }): ReactElement {
+  switch (state.phase) {
+    case "lobby":
+      return <Lobby game={game} state={state} />;
+    case "question":
+      return <Question game={game} state={state} now={now} />;
+    case "reveal":
+      return <Reveal game={game} state={state} />;
+    case "final":
+      return <Podium game={game} leaders={state.leaders ?? []} />;
+    default: {
+      const exhaustive: never = state.phase;
+      return exhaustive;
+    }
+  }
+}
+
+function formatCode(code: string): string {
+  return `${code.slice(0, 3)} ${code.slice(3)}`;
+}
+
+function NextButton({ game, label }: { game: HostGame; label: string }): ReactElement {
+  return (
+    <button type="button" className="button primary next" disabled={game.busy} onClick={game.advance}>
+      {label} →
+    </button>
+  );
+}
+
+function Lobby({ game, state }: { game: HostGame; state: HostedGame }): ReactElement {
+  const joinUrl = `${location.origin}/?code=${state.code}`;
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => {
+    void QRCode.toDataURL(joinUrl, { margin: 1, width: 480 }).then(setQr);
+  }, [joinUrl]);
+
+  return (
+    <section className="lobby">
+      <div className="lobby-join">
+        <p className="eyebrow">Join at {location.host}</p>
+        <p className="code">{formatCode(state.code)}</p>
+        {qr && <img className="qr" src={qr} alt={`QR code for ${joinUrl}`} />}
+      </div>
+      <div className="lobby-players">
+        <h1>
+          {state.player_count} {state.player_count === 1 ? "player" : "players"}
+        </h1>
+        <p className="hint">Click a name to remove it.</p>
+        <ul className="names">
+          {(state.lobby ?? []).map((player) => (
+            <li key={player.id}>
+              <button
+                type="button"
+                className="name"
+                onClick={() => {
+                  if (confirm(`Remove ${player.nickname}?`)) game.kick(player.id);
+                }}
+              >
+                {player.nickname}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="controls">
+          <label className="toggle">
+            <input type="checkbox" checked={state.join_locked} onChange={(event) => game.setJoinLocked(event.target.checked)} />
+            Close joining
+          </label>
+          <NextButton game={game} label="Start quiz" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Question({ game, state, now }: { game: HostGame; state: HostedGame; now: number }): ReactElement {
+  const opensAt = state.opens_at ?? now;
+  const closesAt = state.closes_at ?? now;
+  const heading = `Question ${state.position + 1} of ${state.question_count}`;
+
+  if (now < opensAt) {
+    return (
+      <section className="get-ready">
+        <p className="eyebrow">{heading}</p>
+        <h1 className="countdown">{Math.ceil((opensAt - now) / 1000)}</h1>
+        <p className="lede">Get your phones ready</p>
+      </section>
+    );
+  }
+
+  const secondsLeft = Math.max(0, Math.ceil((closesAt - now) / 1000));
+  const answered = state.answered ?? 0;
+  const done = secondsLeft === 0 || (state.player_count > 0 && answered >= state.player_count);
+  return (
+    <section className="question">
+      <div className="row">
+        <p className="eyebrow">{heading}</p>
+        <span className={done ? "timer done" : "timer"}>{done ? "Time's up" : secondsLeft}</span>
+      </div>
+      <h1 className="prompt">{state.prompt}</h1>
+      <ChoiceBoard choices={state.choices ?? []} answer={null} distribution={null} />
+      <div className="controls">
+        <span className="muted">
+          {answered} of {state.player_count} answered
+        </span>
+        <NextButton game={game} label="Show answer" />
+      </div>
+    </section>
+  );
+}
+
+function Reveal({ game, state }: { game: HostGame; state: HostedGame }): ReactElement {
+  const last = state.position + 1 >= state.question_count;
+  return (
+    <section className="reveal">
+      <div className="reveal-main">
+        <p className="eyebrow">
+          Question {state.position + 1} of {state.question_count}
+        </p>
+        <h1 className="prompt small">{state.prompt}</h1>
+        <ChoiceBoard choices={state.choices ?? []} answer={state.answer} distribution={state.distribution} />
+      </div>
+      <aside className="leaders">
+        <h2>Top 5</h2>
+        <ol>
+          {(state.leaders ?? []).map((leader, index) => (
+            <li key={`${leader.nickname}-${index}`}>
+              <span>{leader.nickname}</span>
+              <strong>{leader.total}</strong>
+            </li>
+          ))}
+        </ol>
+        <NextButton game={game} label={last ? "Final results" : "Next question"} />
+      </aside>
+    </section>
+  );
+}
+
+function ChoiceBoard({
+  choices,
+  answer,
+  distribution,
+}: {
+  choices: string[];
+  answer: number | null;
+  distribution: number[] | null;
+}): ReactElement {
+  const most = Math.max(1, ...(distribution ?? []));
+  return (
+    <div className={`choice-board count-${choices.length}`}>
+      {choices.map((text, index) => {
+        const dimmed = answer !== null && index !== answer;
+        const votes = distribution?.[index];
+        return (
+          <div key={index} className={`${choiceClass(index)}${dimmed ? " dimmed" : ""}${index === answer ? " correct" : ""}`}>
+            <ChoiceMark index={index} />
+            <span className="choice-text">{text}</span>
+            {votes !== undefined && (
+              <span className="votes">
+                <span className="bar" style={{ width: `${(votes / most) * 100}%` }} />
+                <strong>{votes}</strong>
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Podium({ game, leaders }: { game: HostGame; leaders: Leader[] }): ReactElement {
+  const [first, second, third] = leaders;
+  const endGame = async () => {
+    if (!confirm("End the game and delete every player and answer? This cannot be undone.")) return;
+    if (await game.end()) clearHostToken();
+  };
+  return (
+    <section className="podium">
+      <h1>Final results</h1>
+      <div className="steps">
+        <Step leader={second} place={2} />
+        <Step leader={first} place={1} />
+        <Step leader={third} place={3} />
+      </div>
+      <div className="controls">
+        <span className="muted">Everyone sees their own place on their phone.</span>
+        <button type="button" className="button danger" disabled={game.busy} onClick={() => void endGame()}>
+          End game and delete data
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Step({ leader, place }: { leader: Leader | undefined; place: number }): ReactElement {
+  return (
+    <div className={`step place-${place}`}>
+      <span className="step-name">{leader?.nickname ?? ""}</span>
+      <span className="step-points">{leader ? `${leader.total} pts` : ""}</span>
+      <span className="step-block">{place}</span>
+    </div>
+  );
+}

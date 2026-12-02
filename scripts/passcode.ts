@@ -1,18 +1,19 @@
 import { createHash, randomBytes } from "node:crypto";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const ENV_FILE = ".env.local";
+const KEY = "ORGANIZER_PASSCODE=";
+const MIN_LENGTH = 24;
 
-function existingPasscode(): string | null {
-  if (!existsSync(ENV_FILE)) return null;
-  const line = readFileSync(ENV_FILE, "utf8").split("\n").find((l) => l.startsWith("ORGANIZER_PASSCODE="));
-  return line?.slice("ORGANIZER_PASSCODE=".length).trim() || null;
-}
+const lines = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, "utf8").split("\n").filter((line) => line !== "") : [];
+const current = lines.find((line) => line.startsWith(KEY))?.slice(KEY.length).trim() ?? "";
 
-let passcode = existingPasscode();
-if (!passcode) {
+let passcode = current;
+if (passcode.length < MIN_LENGTH || !/^[A-Za-z0-9_-]+$/.test(passcode)) {
   passcode = randomBytes(24).toString("base64url");
-  appendFileSync(ENV_FILE, `ORGANIZER_PASSCODE=${passcode}\n`);
+  const kept = lines.filter((line) => !line.startsWith(KEY));
+  writeFileSync(ENV_FILE, [...kept, `${KEY}${passcode}`, ""].join("\n"));
+  chmodSync(ENV_FILE, 0o600);
   console.log(`Wrote a new ORGANIZER_PASSCODE to ${ENV_FILE}.`);
 }
 

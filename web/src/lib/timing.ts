@@ -32,9 +32,10 @@ export function nextPollDelay(
     case "final":
       return POLL_MS.final;
     case "question": {
+      const untilClose = (closesAtMs ?? nowMs) - nowMs;
+      if (untilClose <= 0) return jittered(POLL_MS.reveal, random);
       const spread = random() * 2 * JITTER_MS;
-      const afterClose = (closesAtMs ?? nowMs) - nowMs + AFTER_CLOSE_MS + spread;
-      return Math.max(JITTER_MS / 2, Math.min(afterClose, POLL_MS.questionCap + spread));
+      return Math.min(untilClose + AFTER_CLOSE_MS + spread, POLL_MS.questionCap + spread);
     }
     default: {
       const exhaustive: never = phase;

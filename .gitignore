@@ -7,3 +7,4 @@ packs/private/
 .vercel/
 .DS_Store
 *.tsbuildinfo
+.claude/

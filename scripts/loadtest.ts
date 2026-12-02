@@ -34,7 +34,9 @@ function timed(rpc: Rpc): Rpc {
     const started = performance.now();
     const result = await rpc(fn, args, timeoutMs);
     const label = result.kind === "rejected" ? result.code : result.kind;
-    latencies.set(fn, [...(latencies.get(fn) ?? []), performance.now() - started]);
+    const samples = latencies.get(fn) ?? [];
+    samples.push(performance.now() - started);
+    latencies.set(fn, samples);
     const counts = outcomes.get(fn) ?? new Map<string, number>();
     counts.set(label, (counts.get(label) ?? 0) + 1);
     outcomes.set(fn, counts);

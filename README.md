@@ -181,6 +181,10 @@ The tables live in the `quiz` schema. The migration revokes access to that schem
 
 The app stores nicknames and answers. It asks for no email or account. `create_game` deletes every game older than 72 hours, counted from the last restart. Where the project has the `pg_cron` extension, as Supabase projects do, the migration also schedules that purge every hour. **End game and delete data** on the podium screen deletes the current game at once.
 
+## Contribute
+
+Fork the repo, make the change, and open a pull request. [AGENTS.md](AGENTS.md) lists the rules a change must follow, and when a change counts as done. Most coding agents, such as Codex, Cursor and Copilot, read it on their own. Claude Code reads it through `CLAUDE.md`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

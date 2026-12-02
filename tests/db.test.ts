@@ -242,3 +242,36 @@ describe("a full game", () => {
     expect(await rpc("host_state", host_token)).toMatchObject({ player_count: 0, lobby: [] });
   });
 });
+
+describe("authorization", () => {
+  it("lets a host kick only players in their own game", async () => {
+    const mine = await newGame();
+    const other = await rpc<{ code: string; host_token: string }>("create_game", PASSCODE, "sample", null);
+    const stranger = await rpc<{ token: string }>("join_game", other.code, "Stranger");
+    const lobby = await rpc<{ lobby: { id: string }[] }>("host_state", other.host_token);
+
+    expect(await rpc("host_kick", mine.host_token, lobby.lobby.at(0)?.id)).toBeNull();
+    expect(await rpc("player_state", stranger.token)).toMatchObject({ status: "ok" });
+  });
+
+  it("changes nothing for a wrong host token", async () => {
+    const { code, host_token } = await newGame();
+    await rpc("join_game", code, "Alice");
+
+    expect(await rpcError("host_advance", "wrong", "lobby", 0)).toBe("QZ401");
+    expect(await rpc("host_set_join_locked", "wrong", true)).toBeNull();
+    expect(await rpc("end_game", "wrong")).toBe(false);
+    expect(await rpc("host_state", "wrong")).toMatchObject({ status: "gone" });
+    expect(await rpc("host_state", host_token)).toMatchObject({ phase: "lobby", join_locked: false, player_count: 1 });
+  });
+
+  it("keeps the answer and points from players until the reveal", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await rpc<{ token: string }>("join_game", code, "Alice");
+    await rpc("host_advance", host_token, "lobby", 0);
+    await openCurrentQuestion();
+
+    expect(await rpc("submit_answer", alice.token, 0, 1)).toEqual({ status: "locked", choice: 1 });
+    expect(await rpc("player_state", alice.token)).toMatchObject({ answer: null, my_points: null, total: null, rank: null });
+  });
+});

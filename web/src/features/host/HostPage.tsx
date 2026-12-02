@@ -9,8 +9,11 @@ import type { HostedGame, Leader } from "../../lib/contract.ts";
 import { askPlayAgain, confirmEndGame, HostMenu, type MenuView } from "./HostMenu.tsx";
 import { type HostGame, useHostGame } from "./useHostGame.ts";
 
+const REPLACE_TOKEN_PROMPT =
+  "This link opens a different game than the one this screen runs now. Switch this screen to the game in the link?";
+
 export function HostPage(): ReactElement {
-  const [token] = useState(takeHostToken);
+  const [token] = useState(() => takeHostToken(() => confirm(REPLACE_TOKEN_PROMPT)));
   if (!token) {
     return (
       <main className="projector message">
@@ -73,6 +76,11 @@ function HostView({ token }: { token: string }): ReactElement {
       <header className="projector-bar">
         <span className="brand">CBC Quizmax · {state.title}</span>
         <span className="bar-end">
+          {game.actionError && (
+            <span className="error" role="alert">
+              {game.actionError}
+            </span>
+          )}
           <span className="muted">
             {game.offline ? "Reconnecting…" : `Join at ${location.host} · code ${formatCode(state.code)}`}
           </span>

@@ -11,6 +11,7 @@ export type HostGame = {
   offline: boolean;
   clock: ServerClock;
   busy: boolean;
+  actionError: string | null;
   advance: () => void;
   setJoinLocked: (locked: boolean) => void;
   kick: (playerId: string) => void;
@@ -25,6 +26,7 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
   const [state, setState] = useState<HostState | null>(null);
   const [failures, setFailures] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const refresh = useRef<() => void>(() => {});
   const stateRef = useRef<HostState | null>(null);
 
@@ -76,6 +78,7 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
       setBusy(true);
       const result = await rpc(fn, { p_host_token: token, ...args });
       setBusy(false);
+      setActionError(failureMessage(result));
       refresh.current();
       return result;
     },
@@ -107,6 +110,7 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
     offline: failures >= OFFLINE_AFTER_FAILURES,
     clock,
     busy,
+    actionError,
     advance,
     setJoinLocked: (locked) => void run("host_set_join_locked", { p_locked: locked }),
     kick: (playerId) => void run("host_kick", { p_player: playerId }),

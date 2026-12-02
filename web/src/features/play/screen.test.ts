@@ -39,19 +39,24 @@ describe("deriveScreen", () => {
   });
 
   it("shows a tapped answer as sending until the server confirms it", () => {
-    const pending = { position: 2, choice: 1, status: "sending" } as const;
+    const pending = { opensAt: OPENS, choice: 1, status: "sending" } as const;
     expect(deriveScreen(question(), OPENS + 5000, pending)).toMatchObject({ kind: "sent", choice: 1, confirmed: false });
     expect(deriveScreen(question({ my_choice: 1 }), OPENS + 5000, null)).toMatchObject({ kind: "sent", confirmed: true });
   });
 
   it("ignores an answer left over from an earlier question", () => {
-    const stale = { position: 1, choice: 3, status: "locked" } as const;
+    const stale = { opensAt: OPENS - 40_000, choice: 3, status: "locked" } as const;
     expect(deriveScreen(question(), OPENS + 5000, stale)).toMatchObject({ kind: "question" });
+  });
+
+  it("ignores an answer from the same question number before the host restarted the game", () => {
+    const beforeRestart = { opensAt: OPENS - 90_000, choice: 3, status: "locked" } as const;
+    expect(deriveScreen(question({ position: 0 }), OPENS + 5000, beforeRestart)).toMatchObject({ kind: "question" });
   });
 
   it("reports time up, and too late when the server refused the answer", () => {
     expect(deriveScreen(question(), CLOSES + 1, null)).toMatchObject({ kind: "timeUp", tooLate: false });
-    const late = { position: 2, choice: 0, status: "late" } as const;
+    const late = { opensAt: OPENS, choice: 0, status: "late" } as const;
     expect(deriveScreen(question(), CLOSES + 1, late)).toMatchObject({ kind: "timeUp", tooLate: true });
   });
 

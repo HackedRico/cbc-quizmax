@@ -81,7 +81,7 @@ export function usePlayerGame(token: string, rpc: Rpc): PlayerGame {
       const current = stateRef.current;
       if (current?.status !== "ok" || current.phase !== "question") return;
       const { position, opens_at: opensAt } = current;
-      setPending({ position, choice, status: "sending" });
+      setPending({ opensAt, choice, status: "sending" });
 
       void (async () => {
         for (let attempt = 1; attempt <= SUBMIT_ATTEMPTS; attempt += 1) {
@@ -94,13 +94,13 @@ export function usePlayerGame(token: string, rpc: Rpc): PlayerGame {
           }
           switch (reply.data.status) {
             case "locked":
-              setPending({ position, choice: reply.data.choice, status: "locked" });
+              setPending({ opensAt, choice: reply.data.choice, status: "locked" });
               return;
             case "early":
               await sleep(Math.max(250, (opensAt ?? 0) - clock.now()));
               continue;
             case "late":
-              setPending({ position, choice, status: "late" });
+              setPending({ opensAt, choice, status: "late" });
               pollNow.current();
               return;
             case "closed":

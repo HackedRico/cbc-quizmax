@@ -1,6 +1,6 @@
 import type { PlayerState } from "../../lib/contract.ts";
 
-export type PendingAnswer = { position: number; choice: number; status: "sending" | "locked" | "late" };
+export type PendingAnswer = { opensAt: number | null; choice: number; status: "sending" | "locked" | "late" };
 
 type Progress = { position: number; questionCount: number };
 
@@ -26,7 +26,7 @@ export function deriveScreen(state: PlayerState, nowMs: number, pending: Pending
 
   const progress = { position: state.position, questionCount: state.question_count };
   const choices = state.choices ?? [];
-  const pendingHere = pending?.position === state.position ? pending : null;
+  const pendingHere = pending?.opensAt === state.opens_at ? pending : null;
 
   switch (state.phase) {
     case "lobby":

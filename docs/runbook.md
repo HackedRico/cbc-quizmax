@@ -32,13 +32,12 @@ Do these steps in order on the laptop that has `.env.local`.
 9. Join from one phone with the join link. Check that the nickname appears in the lobby.
 10. On the projector, click the test nickname and confirm, to remove the test player.
 
-The game copies the pack questions when you create it. If you change the pack after step 4, load the pack again, delete the game, and create it again with the same code.
+The game copies the pack questions when you create it. If you change the pack after step 4, load the pack again, then copy the new questions into the game:
 
-```bash
-npm run game:delete -- <code>
-```
+1. On the projector, click **Host menu** in the top right corner.
+2. Click **Switch pack**, pick the pack, and confirm.
 
-Then open the new projector link that `game:create` prints.
+The code and the projector link stay the same.
 
 ## Before the doors open
 
@@ -99,6 +98,16 @@ You cannot edit a question during a game. Loading the pack again does not change
 3. Click **Next question**.
 
 Fix the pack file after the event.
+
+### Run the quiz again
+
+You can play the same questions again, or switch to another loaded pack, without a new game. The code, the QR code, the join link, and the projector link stay the same.
+
+1. On the podium, click **Play again** for the same questions, or **Switch pack** to pick another pack. During a question or a reveal, click **Host menu** in the top right corner, or press Escape, then click **Restart this quiz** or **Switch pack**.
+2. Confirm. The projector and every phone go back to the lobby.
+3. Wait about 15 seconds before you click **Start quiz**. Phones on the final screen check for changes every 15 seconds.
+
+A restart sets every score to 0 and deletes the answers. Players stay in the game, removed players stay removed, and joining opens again. **Switch pack** lists every pack in Supabase. To add a pack to the list, load it with `npm run packs:load`.
 
 ## After the game
 

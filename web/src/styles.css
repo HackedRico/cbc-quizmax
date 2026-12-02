@@ -805,8 +805,10 @@ button {
 
 .bar-end {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 1.5vw;
+  gap: calc(var(--u) * 1.5);
 }
 
 .menu-button {
@@ -826,7 +828,9 @@ button {
 
 .podium-actions {
   display: flex;
-  gap: 1vw;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 1);
 }
 
 .host-menu {

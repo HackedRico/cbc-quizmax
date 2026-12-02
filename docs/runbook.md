@@ -50,6 +50,9 @@ Then open the new projector link that `game:create` prints.
 	npm run game:create -- <pack-id> <code>
 	```
 
+4. About 15 minutes before players arrive, join from your own phone and remove yourself from the lobby. After an idle period, the first requests to the Supabase project can take several seconds. Your join wakes the project before 300 phones join at once.
+5. To warm up the room as well, run the `umd-warmup` pack as its own game first. End it, then open the projector link for the main game.
+
 Do not run the load test on the event day.
 
 ## During the game
@@ -58,7 +61,7 @@ Do not run the load test on the event day.
 
 1. **Start quiz** in the lobby starts a 6 second countdown on the projector and on every phone.
 2. The question opens. Players answer on their phones.
-3. **Show answer** closes the question and shows the correct choice, the vote counts, and the top 5.
+3. **Show answer** closes the question and shows the correct choice, the vote counts, and the top 10.
 4. **Next question** starts the next countdown. After the last question the button says **Final results** and opens the podium.
 
 Joining closes on its own when the second question starts.
@@ -123,6 +126,7 @@ Fix the pack file after the event.
 These runs used `npm run loadtest` against the Supabase Free plan on the Nano compute size.
 
 - 300 simulated players that polled every 2 seconds ran clean. The p99 latency stayed under 250 ms.
+- A 300-player run on 2026-12-02 started while the project was still slow from earlier runs. For the first 3 minutes, while bots joined and waited in the lobby, the p95 time at the database was 3 to 5 seconds, and 7 joins timed out. Every question after that ran with a p95 under 20 ms.
 - Repeated back-to-back runs with 600 players made requests stall for 10 to 200 seconds. The time went outside SQL execution. The project recovered after the load stopped.
 
 The game follows three rules from these runs:

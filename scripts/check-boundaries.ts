@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 const SOURCE_ROOTS = ["web/src", "scripts", "tests"];
-const IMPORT = /from\s+["']([^"']+)["']/g;
+const IMPORT = /(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
 const FEATURE_INTERNAL = /features\/([^/]+)\/(?!index\.ts$)[^/]+/;
 
 function sourceFiles(dir: string): string[] {
@@ -21,7 +21,9 @@ function featureOf(file: string): string | null {
 
 const violations = SOURCE_ROOTS.flatMap(sourceFiles).flatMap((file) =>
   [...readFileSync(file, "utf8").matchAll(IMPORT)].flatMap(([, target]) => {
-    const match = target?.match(FEATURE_INTERNAL);
+    if (!target) return [];
+    const resolved = target.startsWith(".") ? relative(".", resolve(dirname(file), target)).split(sep).join("/") : target;
+    const match = resolved.match(FEATURE_INTERNAL);
     if (!match || match[1] === featureOf(file)) return [];
     return [`${relative(".", file)}: import from features/${match[1]}/index.ts, not ${target}`];
   }),

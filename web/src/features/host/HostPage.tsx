@@ -6,6 +6,7 @@ import { ChoiceMark, choiceClass } from "../../ui/choices.tsx";
 import { ordinal } from "../../ui/ordinal.ts";
 import { useNow } from "../../ui/useNow.ts";
 import type { HostedGame, Leader } from "../../lib/contract.ts";
+import { askPlayAgain, confirmEndGame, HostMenu, type MenuView } from "./HostMenu.tsx";
 import { type HostGame, useHostGame } from "./useHostGame.ts";
 
 export function HostPage(): ReactElement {
@@ -25,10 +26,17 @@ function HostView({ token }: { token: string }): ReactElement {
   const game = useHostGame(token, rpc);
   const now = useNow(game.clock);
   const state = game.state;
+  const [menu, setMenu] = useState<MenuView | null>(null);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || event.target instanceof HTMLButtonElement) return;
+      if (menu || event.repeat) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMenu("actions");
+        return;
+      }
+      if (event.target instanceof HTMLButtonElement) return;
       if (event.key === " " || event.key === "ArrowRight" || event.key === "Enter") {
         event.preventDefault();
         game.advance();
@@ -36,7 +44,7 @@ function HostView({ token }: { token: string }): ReactElement {
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [game.advance]);
+  }, [game.advance, menu]);
 
   if (!state) {
     return <main className="projector message">Connecting…</main>;
@@ -64,16 +72,32 @@ function HostView({ token }: { token: string }): ReactElement {
     <main className="projector">
       <header className="projector-bar">
         <span className="brand">CBC Quizmax · {state.title}</span>
-        <span className="muted">
-          {game.offline ? "Reconnecting…" : `Join at ${location.host} · code ${formatCode(state.code)}`}
+        <span className="bar-end">
+          <span className="muted">
+            {game.offline ? "Reconnecting…" : `Join at ${location.host} · code ${formatCode(state.code)}`}
+          </span>
+          <button type="button" className="menu-button" aria-haspopup="dialog" onClick={() => setMenu("actions")}>
+            Host menu
+          </button>
         </span>
       </header>
-      <PhaseView game={game} state={state} now={now} />
+      <PhaseView game={game} state={state} now={now} onSwitchPack={() => setMenu("packs")} />
+      <HostMenu game={game} state={state} view={menu} onView={setMenu} onClose={() => setMenu(null)} />
     </main>
   );
 }
 
-function PhaseView({ game, state, now }: { game: HostGame; state: HostedGame; now: number }): ReactElement {
+function PhaseView({
+  game,
+  state,
+  now,
+  onSwitchPack,
+}: {
+  game: HostGame;
+  state: HostedGame;
+  now: number;
+  onSwitchPack: () => void;
+}): ReactElement {
   switch (state.phase) {
     case "lobby":
       return <Lobby game={game} state={state} />;
@@ -82,7 +106,7 @@ function PhaseView({ game, state, now }: { game: HostGame; state: HostedGame; no
     case "reveal":
       return <Reveal game={game} state={state} />;
     case "final":
-      return <Podium game={game} leaders={state.leaders ?? []} />;
+      return <Podium game={game} leaders={state.leaders ?? []} onSwitchPack={onSwitchPack} />;
     default: {
       const exhaustive: never = state.phase;
       return exhaustive;
@@ -248,11 +272,11 @@ function formatPoints(points: number): string {
   return points.toLocaleString("en-US");
 }
 
-function Podium({ game, leaders }: { game: HostGame; leaders: Leader[] }): ReactElement {
+function Podium({ game, leaders, onSwitchPack }: { game: HostGame; leaders: Leader[]; onSwitchPack: () => void }): ReactElement {
   const [first, second, third, ...runnersUp] = leaders;
-  const endGame = async () => {
-    if (!confirm("End the game and delete every player and answer? This cannot be undone.")) return;
-    if (await game.end()) clearHostToken();
+  const [error, setError] = useState<string | null>(null);
+  const playAgain = async () => {
+    if (askPlayAgain()) setError(await game.restart(null));
   };
   return (
     <section className="podium">
@@ -274,10 +298,24 @@ function Podium({ game, leaders }: { game: HostGame; leaders: Leader[] }): React
         </ol>
       )}
       <div className="controls">
-        <span className="muted">Everyone sees their own place on their phone.</span>
-        <button type="button" className="button danger" disabled={game.busy} onClick={() => void endGame()}>
-          End game and delete data
-        </button>
+        {error ? (
+          <span className="error" role="alert">
+            {error}
+          </span>
+        ) : (
+          <span className="muted">Everyone sees their own place on their phone.</span>
+        )}
+        <span className="podium-actions">
+          <button type="button" className="button danger" disabled={game.busy} onClick={() => void confirmEndGame(game)}>
+            End game and delete data
+          </button>
+          <button type="button" className="button" onClick={onSwitchPack}>
+            Switch pack
+          </button>
+          <button type="button" className="button primary" disabled={game.busy} onClick={() => void playAgain()}>
+            Play again
+          </button>
+        </span>
       </div>
     </section>
   );

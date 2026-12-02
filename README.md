@@ -178,4 +178,4 @@ The app stores nicknames and answers. It asks for no email or account. `create_g
 
 ## License
 
-The license is not yet chosen.
+MIT. See [LICENSE](LICENSE).

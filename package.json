@@ -1,0 +1,39 @@
+{
+  "name": "cbc-quizmax",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && vite build",
+    "preview": "vite preview",
+    "check": "tsc -p tsconfig.json && node scripts/check-boundaries.ts && node scripts/packs.ts check",
+    "test": "vitest run",
+    "packs:check": "node scripts/packs.ts check",
+    "packs:load": "node scripts/packs.ts load",
+    "game:create": "node scripts/game.ts create",
+    "game:delete": "node scripts/game.ts delete",
+    "passcode": "node scripts/passcode.ts",
+    "loadtest": "node scripts/loadtest.ts"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

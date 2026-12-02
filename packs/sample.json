@@ -1,0 +1,9 @@
+{
+  "id": "sample",
+  "title": "Sample pack",
+  "questions": [
+    { "prompt": "What does LLM stand for?", "choices": ["Large Language Model", "Lots of Lucky Mistakes", "Let's Leave at Midnight", "Little Llama Machine"], "answer": 0, "seconds": 20 },
+    { "prompt": "Which of these is NOT a Claude model name?", "choices": ["Haiku", "Sonnet", "Opus", "Limerick"], "answer": 3, "seconds": 20 },
+    { "prompt": "What is vibe coding?", "choices": ["Letting AI write the code and hoping it runs", "Coding with lo-fi beats on", "Pair programming with your cat", "A new CSS framework"], "answer": 0, "seconds": 20 }
+  ]
+}

@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ServerClock } from "../../lib/clock.ts";
+import { useCallback, useState } from "react";
+import type { ServerClock } from "../../lib/clock.ts";
 import type { Rpc } from "../../lib/rpc.ts";
 import { nextPollDelay, retryDelay, sleep } from "../../lib/timing.ts";
+import { usePolledState } from "../../ui/usePolledState.ts";
 import type { PendingAnswer } from "./screen.ts";
 import { type PlayerState, playerStateSchema, submitReplySchema } from "../../lib/contract.ts";
 
-const OFFLINE_AFTER_FAILURES = 2;
 const SUBMIT_ATTEMPTS = 6;
 const SUBMIT_TIMEOUT_MS = 6000;
 
@@ -17,68 +17,20 @@ export type PlayerGame = {
   submit: (choice: number) => void;
 };
 
+const playerPollDelay = (state: PlayerState, clock: ServerClock) =>
+  state.status === "ok"
+    ? nextPollDelay({ phase: state.phase, nowMs: clock.now(), opensAtMs: state.opens_at, closesAtMs: state.closes_at })
+    : null;
+
 /** Poll the player's game on a phase-aware schedule and send answers with retries. */
 export function usePlayerGame(token: string, rpc: Rpc): PlayerGame {
-  const [clock] = useState(() => new ServerClock());
-  const [state, setState] = useState<PlayerState | null>(null);
-  const [failures, setFailures] = useState(0);
+  const load = useCallback(() => rpc("player_state", { p_token: token }), [rpc, token]);
+  const { state, latest, offline, clock, pollNow } = usePolledState(load, playerStateSchema, playerPollDelay);
   const [pending, setPending] = useState<PendingAnswer | null>(null);
-  const pollNow = useRef<() => void>(() => {});
-  const stateRef = useRef<PlayerState | null>(null);
-
-  useEffect(() => {
-    let stopped = false;
-    let inFlight = false;
-    let failureCount = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const schedule = (ms: number) => {
-      clearTimeout(timer);
-      if (!document.hidden) timer = setTimeout(poll, ms);
-    };
-
-    async function poll(): Promise<void> {
-      if (inFlight || stopped) return;
-      inFlight = true;
-      const sentAt = Date.now();
-      const result = await rpc("player_state", { p_token: token });
-      inFlight = false;
-      if (stopped) return;
-
-      const parsed = result.kind === "ok" ? playerStateSchema.safeParse(result.data) : null;
-      if (!parsed?.success) {
-        failureCount += 1;
-        setFailures(failureCount);
-        schedule(retryDelay(failureCount));
-        return;
-      }
-      failureCount = 0;
-      setFailures(0);
-      const next = parsed.data;
-      clock.observe(next.server_now, sentAt, Date.now());
-      stateRef.current = next;
-      setState(next);
-      if (next.status === "ok") {
-        schedule(nextPollDelay({ phase: next.phase, nowMs: clock.now(), opensAtMs: next.opens_at, closesAtMs: next.closes_at }));
-      }
-    }
-
-    const onVisibility = () => {
-      if (!document.hidden) void poll();
-    };
-    pollNow.current = () => void poll();
-    document.addEventListener("visibilitychange", onVisibility);
-    void poll();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [token, rpc, clock]);
 
   const submit = useCallback(
     (choice: number) => {
-      const current = stateRef.current;
+      const current = latest.current;
       if (current?.status !== "ok" || current.phase !== "question") return;
       const { position, opens_at: opensAt } = current;
       setPending({ opensAt, choice, status: "sending" });
@@ -101,11 +53,11 @@ export function usePlayerGame(token: string, rpc: Rpc): PlayerGame {
               continue;
             case "late":
               setPending({ opensAt, choice, status: "late" });
-              pollNow.current();
+              pollNow();
               return;
             case "closed":
             case "gone":
-              pollNow.current();
+              pollNow();
               return;
             default: {
               const exhaustive: never = reply.data;
@@ -113,11 +65,11 @@ export function usePlayerGame(token: string, rpc: Rpc): PlayerGame {
             }
           }
         }
-        pollNow.current();
+        pollNow();
       })();
     },
-    [rpc, token, clock],
+    [rpc, token, clock, latest, pollNow],
   );
 
-  return { state, offline: failures >= OFFLINE_AFTER_FAILURES, pending, clock, submit };
+  return { state, offline, pending, clock, submit };
 }

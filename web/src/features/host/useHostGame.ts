@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ServerClock } from "../../lib/clock.ts";
+import { useCallback, useState } from "react";
+import type { ServerClock } from "../../lib/clock.ts";
 import type { Rpc, RpcResult } from "../../lib/rpc.ts";
-import { POLL_MS, retryDelay } from "../../lib/timing.ts";
+import { POLL_MS } from "../../lib/timing.ts";
+import { usePolledState } from "../../ui/usePolledState.ts";
 import { type HostState, hostPacksSchema, hostStateSchema, type Pack } from "../../lib/contract.ts";
-
-const OFFLINE_AFTER_FAILURES = 2;
 
 export type HostGame = {
   state: HostState | null;
@@ -21,58 +20,14 @@ export type HostGame = {
   listPacks: () => Promise<Pack[] | string>;
 };
 
+const hostPollDelay = (state: HostState) => (state.status === "ok" ? POLL_MS.host : null);
+
 /** Poll the host view every second and run host actions, refreshing right after each one. */
 export function useHostGame(token: string, rpc: Rpc): HostGame {
-  const [clock] = useState(() => new ServerClock());
-  const [state, setState] = useState<HostState | null>(null);
-  const [failures, setFailures] = useState(0);
+  const load = useCallback(() => rpc("host_state", { p_host_token: token }), [rpc, token]);
+  const { state, latest, offline, clock, pollNow } = usePolledState(load, hostStateSchema, hostPollDelay);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const refresh = useRef<() => void>(() => {});
-  const stateRef = useRef<HostState | null>(null);
-
-  useEffect(() => {
-    let stopped = false;
-    let inFlight = false;
-    let pollAgain = false;
-    let failureCount = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    async function poll(): Promise<void> {
-      if (stopped) return;
-      if (inFlight) {
-        pollAgain = true;
-        return;
-      }
-      inFlight = true;
-      clearTimeout(timer);
-      const sentAt = Date.now();
-      const result = await rpc("host_state", { p_host_token: token });
-      inFlight = false;
-      if (stopped) return;
-      const parsed = result.kind === "ok" ? hostStateSchema.safeParse(result.data) : null;
-      if (!parsed?.success) {
-        failureCount += 1;
-        setFailures(failureCount);
-        timer = setTimeout(poll, retryDelay(failureCount));
-        return;
-      }
-      failureCount = 0;
-      setFailures(0);
-      clock.observe(parsed.data.server_now, sentAt, Date.now());
-      stateRef.current = parsed.data;
-      setState(parsed.data);
-      if (parsed.data.status === "ok") timer = setTimeout(poll, pollAgain ? 0 : POLL_MS.host);
-      pollAgain = false;
-    }
-
-    refresh.current = () => void poll();
-    void poll();
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, [token, rpc, clock]);
 
   const run = useCallback(
     async (fn: string, args: Record<string, unknown>) => {
@@ -80,19 +35,19 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
       const result = await rpc(fn, { p_host_token: token, ...args });
       setBusy(false);
       setActionError(failureMessage(result));
-      refresh.current();
+      pollNow();
       return result;
     },
-    [rpc, token],
+    [rpc, token, pollNow],
   );
 
   const advance = useCallback(() => {
-    const current = stateRef.current;
+    const current = latest.current;
     if (current?.status !== "ok" || busy) return;
     const counting = current.phase === "question" && current.opens_at !== null && clock.now() < current.opens_at;
     if (counting) return;
     void run("host_advance", { p_phase: current.phase, p_position: current.position });
-  }, [run, busy, clock]);
+  }, [run, busy, clock, latest]);
 
   const restart = useCallback(
     async (packId: string | null) => failureMessage(await run("host_restart", { p_pack_id: packId })),
@@ -108,7 +63,7 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
 
   return {
     state,
-    offline: failures >= OFFLINE_AFTER_FAILURES,
+    offline,
     clock,
     busy,
     actionError,

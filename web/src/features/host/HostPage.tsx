@@ -3,6 +3,7 @@ import { type ReactElement, useEffect, useState } from "react";
 import { rpc } from "../../lib/api.ts";
 import { clearHostToken, takeHostToken } from "../../lib/session.ts";
 import { ChoiceMark, choiceClass } from "../../ui/choices.tsx";
+import { ordinal } from "../../ui/ordinal.ts";
 import { useNow } from "../../ui/useNow.ts";
 import type { HostedGame, Leader } from "../../lib/contract.ts";
 import { type HostGame, useHostGame } from "./useHostGame.ts";
@@ -195,12 +196,13 @@ function Reveal({ game, state }: { game: HostGame; state: HostedGame }): ReactEl
         <ChoiceBoard choices={state.choices ?? []} answer={state.answer} distribution={state.distribution} />
       </div>
       <aside className="leaders">
-        <h2>Top 5</h2>
+        <h2>Leaderboard</h2>
         <ol>
           {(state.leaders ?? []).map((leader, index) => (
             <li key={`${leader.nickname}-${index}`}>
-              <span>{leader.nickname}</span>
-              <strong>{leader.total}</strong>
+              <span className="rank">{index + 1}</span>
+              <span className="leader-name">{leader.nickname}</span>
+              <strong>{formatPoints(leader.total)}</strong>
             </li>
           ))}
         </ol>
@@ -242,8 +244,12 @@ function ChoiceBoard({
   );
 }
 
+function formatPoints(points: number): string {
+  return points.toLocaleString("en-US");
+}
+
 function Podium({ game, leaders }: { game: HostGame; leaders: Leader[] }): ReactElement {
-  const [first, second, third] = leaders;
+  const [first, second, third, ...runnersUp] = leaders;
   const endGame = async () => {
     if (!confirm("End the game and delete every player and answer? This cannot be undone.")) return;
     if (await game.end()) clearHostToken();
@@ -256,6 +262,17 @@ function Podium({ game, leaders }: { game: HostGame; leaders: Leader[] }): React
         <Step leader={first} place={1} />
         <Step leader={third} place={3} />
       </div>
+      {runnersUp.length > 0 && (
+        <ol className="runners-up" start={4}>
+          {runnersUp.map((leader, index) => (
+            <li key={`${leader.nickname}-${index}`}>
+              <span className="rank">{ordinal(index + 4)}</span>
+              <span className="leader-name">{leader.nickname}</span>
+              <span className="leader-points">{formatPoints(leader.total)} pts</span>
+            </li>
+          ))}
+        </ol>
+      )}
       <div className="controls">
         <span className="muted">Everyone sees their own place on their phone.</span>
         <button type="button" className="button danger" disabled={game.busy} onClick={() => void endGame()}>
@@ -270,7 +287,7 @@ function Step({ leader, place }: { leader: Leader | undefined; place: number }):
   return (
     <div className={`step place-${place}`}>
       <span className="step-name">{leader?.nickname ?? ""}</span>
-      <span className="step-points">{leader ? `${leader.total} pts` : ""}</span>
+      <span className="step-points">{leader ? `${formatPoints(leader.total)} pts` : ""}</span>
       <span className="step-block">{place}</span>
     </div>
   );

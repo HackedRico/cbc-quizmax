@@ -134,6 +134,8 @@ function NextButton({ game, label }: { game: HostGame; label: string }): ReactEl
   );
 }
 
+const BULK_REMOVE_SECONDS = 30;
+
 function Lobby({ game, state }: { game: HostGame; state: HostedGame }): ReactElement {
   const joinUrl = `${location.origin}/?code=${state.code}`;
   const [qr, setQr] = useState<string | null>(null);
@@ -152,7 +154,19 @@ function Lobby({ game, state }: { game: HostGame; state: HostedGame }): ReactEle
         <h1>
           {state.player_count} {state.player_count === 1 ? "player" : "players"}
         </h1>
-        <p className="hint">Click a name to remove it.</p>
+        <p className="hint">
+          Click a name to remove it.{" "}
+          <button
+            type="button"
+            className="link-button"
+            disabled={game.busy}
+            onClick={() => {
+              if (confirm(`Remove every player who joined in the last ${BULK_REMOVE_SECONDS} seconds?`)) game.kickRecent(BULK_REMOVE_SECONDS);
+            }}
+          >
+            Remove everyone from the last {BULK_REMOVE_SECONDS} seconds
+          </button>
+        </p>
         <ul className="names">
           {(state.lobby ?? []).map((player) => (
             <li key={player.id}>

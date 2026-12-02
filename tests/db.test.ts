@@ -73,6 +73,15 @@ describe("organizer calls", () => {
     expect(await rpcError("load_pack", PASSCODE, JSON.stringify(bad))).toBe("QZ422");
   });
 
+  it.each([
+    ["a prompt longer than 120 characters", { prompt: "x".repeat(121), choices: ["a", "b"], answer: 0, seconds: 20 }],
+    ["a choice longer than 60 characters", { prompt: "Q", choices: ["a", "b".repeat(61)], answer: 0, seconds: 20 }],
+    ["choices that match ignoring case", { prompt: "Q", choices: ["Yes", "yes"], answer: 0, seconds: 20 }],
+    ["a prompt that is not a string", { prompt: 42, choices: ["a", "b"], answer: 0, seconds: 20 }],
+  ])("rejects a pack with %s", async (_, question) => {
+    expect(await rpcError("load_pack", PASSCODE, JSON.stringify({ ...PACK, questions: [question] }))).toBe("QZ422");
+  });
+
   it("creates a game with a reserved code once", async () => {
     await rpc("load_pack", PASSCODE, JSON.stringify(PACK));
     const game = await rpc<{ code: string }>("create_game", PASSCODE, "sample", "482913");
@@ -139,6 +148,18 @@ describe("joining", () => {
   it("rejects oversized input before normalizing it", async () => {
     const { code } = await newGame();
     expect(await rpcError("join_game", code, " ".repeat(10_000) + "Bob")).toBe("QZ422");
+  });
+
+  it("slows a burst of joins to one game", async () => {
+    const { code } = await newGame();
+    await asAdmin("update quiz.games set player_cap = 1000");
+    for (let i = 0; i < 120; i++) await rpc("join_game", code, `Bot ${i}`);
+    await expect(rpc("join_game", code, "Real player")).rejects.toMatchObject({
+      code: "QZ429",
+      message: expect.stringMatching(/try again/),
+    });
+    await asAdmin("update quiz.players set joined_at = now() - interval '11 seconds'");
+    expect(await rpc("join_game", code, "Real player")).toMatchObject({ nickname: "Real player" });
   });
 
   it("keeps the tables out of reach of the API role", async () => {
@@ -210,6 +231,17 @@ describe("a full game", () => {
     expect(leaders.map((leader) => leader.total)).toEqual(leaders.map((leader) => leader.total).toSorted((a, b) => b - a));
   });
 
+  it("hides the question from phones until the countdown ends", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await rpc<{ token: string }>("join_game", code, "Alice");
+    await rpc("host_advance", host_token, "lobby", 0);
+    expect(await rpc("player_state", alice.token)).toMatchObject({ phase: "question", prompt: null, choices: null });
+    expect(await rpc("host_state", host_token)).toMatchObject({ prompt: "2 + 2?" });
+
+    await asAdmin("update quiz.games set opens_at = now() + interval '500 milliseconds'");
+    expect(await rpc("submit_answer", alice.token, 0, 1)).toMatchObject({ status: "early" });
+  });
+
   it("ignores a reveal pressed during the countdown", async () => {
     const { code, host_token } = await newGame();
     await rpc("join_game", code, "Alice");
@@ -246,6 +278,19 @@ describe("a full game", () => {
     await rpc("host_advance", host_token, "lobby", 0);
     await asAdmin("update quiz.games set opens_at = now() - interval '30 seconds', closes_at = now() - interval '3 seconds'");
     expect(await rpc("submit_answer", alice.token, 0, 1)).toMatchObject({ status: "late" });
+  });
+
+  it("removes every player who joined in the last few seconds", async () => {
+    const { code, host_token } = await newGame();
+    const early = await rpc<{ token: string }>("join_game", code, "Early");
+    await asAdmin("update quiz.players set joined_at = now() - interval '5 minutes'");
+    const bot1 = await rpc<{ token: string }>("join_game", code, "Bot 1");
+    await rpc("join_game", code, "Bot 2");
+
+    expect(await rpc("host_kick_recent", host_token, 30)).toBe(2);
+    expect(await rpc("player_state", bot1.token)).toMatchObject({ status: "kicked" });
+    expect(await rpc("player_state", early.token)).toMatchObject({ status: "ok" });
+    expect(await rpcError("host_kick_recent", "wrong", 30)).toBe("QZ401");
   });
 
   it("hides a kicked player from the leaderboard and tells their phone", async () => {

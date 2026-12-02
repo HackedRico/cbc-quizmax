@@ -21,7 +21,7 @@ function jittered(ms: number, random: Random): number {
 
 /** Return the wait before the next phone poll, spreading 300 phones so their polls never arrive together. */
 export function nextPollDelay(
-  { phase, nowMs, closesAtMs }: { phase: Phase; nowMs: number; closesAtMs: number | null },
+  { phase, nowMs, opensAtMs, closesAtMs }: { phase: Phase; nowMs: number; opensAtMs: number | null; closesAtMs: number | null },
   random: Random = Math.random,
 ): number {
   switch (phase) {
@@ -32,6 +32,7 @@ export function nextPollDelay(
     case "final":
       return POLL_MS.final;
     case "question": {
+      if (opensAtMs !== null && nowMs < opensAtMs) return opensAtMs - nowMs + random() * JITTER_MS;
       const untilClose = (closesAtMs ?? nowMs) - nowMs;
       if (untilClose <= 0) return jittered(POLL_MS.reveal, random);
       const spread = random() * 2 * JITTER_MS;

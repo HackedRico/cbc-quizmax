@@ -63,6 +63,9 @@ export function deriveScreen(state: PlayerState, nowMs: number, pending: Pending
       if (nowMs >= closesAt) {
         return { kind: "timeUp", ...progress, tooLate: false };
       }
+      if (state.choices === null) {
+        return { kind: "getReady", ...progress, secondsLeft: 0 };
+      }
       return { kind: "question", ...progress, prompt: state.prompt ?? "", choices, secondsLeft: secondsUntil(closesAt, nowMs) };
     }
     default: {

@@ -12,6 +12,7 @@ import "./styles/choices.css";
 import "./styles/phone.css";
 import "./styles/projector.css";
 import "./styles/host-menu.css";
+import "./styles/start-game.css";
 import "./styles/motion.css";
 
 const HostPage = lazy(() => import("./features/host/index.ts").then(({ HostPage }) => ({ default: HostPage })));

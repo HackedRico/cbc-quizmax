@@ -1,31 +1,43 @@
 import QRCode from "qrcode";
 import { type ReactElement, useEffect, useState } from "react";
 import { rpc } from "../../lib/api.ts";
-import { clearHostToken, takeHostToken } from "../../lib/session.ts";
+import { clearHostToken, saveHostToken, takeHostToken } from "../../lib/session.ts";
 import { Brand, ChoiceFace, Countdown, choiceClass } from "../../ui/choices.tsx";
 import { ordinal } from "../../ui/ordinal.ts";
 import { useNow } from "../../ui/useNow.ts";
 import type { HostedGame, Leader } from "../../lib/contract.ts";
 import { askPlayAgain, confirmEndGame, HostMenu, type MenuView } from "./HostMenu.tsx";
+import { StartGame } from "./StartGame.tsx";
 import { type HostGame, useHostGame } from "./useHostGame.ts";
 
 const REPLACE_TOKEN_PROMPT =
   "This link opens a different game than the one this screen runs now. Switch this screen to the game in the link?";
 
 export function HostPage(): ReactElement {
-  const [token] = useState(() => takeHostToken(() => confirm(REPLACE_TOKEN_PROMPT)));
+  const [token, setToken] = useState(() => takeHostToken(() => confirm(REPLACE_TOKEN_PROMPT)));
   if (!token) {
     return (
-      <main className="projector message">
-        <h1>No game on this screen</h1>
-        <p className="lede">Open the host link that `npm run game:create` printed.</p>
-      </main>
+      <StartGame
+        onStarted={(hostToken) => {
+          saveHostToken(hostToken);
+          setToken(hostToken);
+        }}
+      />
     );
   }
-  return <HostView token={token} />;
+  return (
+    <HostView
+      key={token}
+      token={token}
+      onStartNew={() => {
+        clearHostToken();
+        setToken(null);
+      }}
+    />
+  );
 }
 
-function HostView({ token }: { token: string }): ReactElement {
+function HostView({ token, onStartNew }: { token: string; onStartNew: () => void }): ReactElement {
   const game = useHostGame(token, rpc);
   const now = useNow(game.clock);
   const state = game.state;
@@ -57,15 +69,8 @@ function HostView({ token }: { token: string }): ReactElement {
       <main className="projector message">
         <h1>This game is over</h1>
         <p className="lede">Its data is deleted.</p>
-        <button
-          type="button"
-          className="button"
-          onClick={() => {
-            clearHostToken();
-            location.assign("/");
-          }}
-        >
-          Close
+        <button type="button" className="button primary" onClick={onStartNew}>
+          Start a new game
         </button>
       </main>
     );

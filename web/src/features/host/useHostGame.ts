@@ -3,7 +3,7 @@ import type { ServerClock } from "../../lib/clock.ts";
 import type { Rpc, RpcResult } from "../../lib/rpc.ts";
 import { POLL_MS } from "../../lib/timing.ts";
 import { usePolledState } from "../../ui/usePolledState.ts";
-import { type HostState, hostPacksSchema, hostStateSchema, type Pack } from "../../lib/contract.ts";
+import { type HostState, packListSchema, hostStateSchema, type Pack } from "../../lib/contract.ts";
 
 export type HostGame = {
   state: HostState | null;
@@ -56,7 +56,7 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
 
   const listPacks = useCallback(async () => {
     const result = await rpc("host_packs", { p_host_token: token });
-    const parsed = result.kind === "ok" ? hostPacksSchema.safeParse(result.data) : null;
+    const parsed = result.kind === "ok" ? packListSchema.safeParse(result.data) : null;
     if (parsed?.success) return parsed.data;
     return failureMessage(result) ?? "The pack list came back in a shape this page does not read. Reload the page.";
   }, [rpc, token]);

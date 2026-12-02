@@ -65,8 +65,10 @@ export type Leader = z.infer<typeof leader>;
 
 const pack = z.object({ id: z.string(), title: z.string(), question_count: z.int() });
 
-export const hostPacksSchema = z.array(pack);
+export const packListSchema = z.array(pack);
 
 export type Pack = z.infer<typeof pack>;
 
 export const createdGameSchema = z.object({ code: z.string(), host_token: z.string() });
+
+export const ORGANIZER_PASSCODE_MIN_LENGTH = 24;

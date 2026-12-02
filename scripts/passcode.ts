@@ -1,15 +1,15 @@
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { ORGANIZER_PASSCODE_MIN_LENGTH } from "../web/src/lib/contract.ts";
 
 const ENV_FILE = ".env.local";
 const KEY = "ORGANIZER_PASSCODE=";
-const MIN_LENGTH = 24;
 
 const lines = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, "utf8").split("\n").filter((line) => line !== "") : [];
 const current = lines.find((line) => line.startsWith(KEY))?.slice(KEY.length).trim() ?? "";
 
 let passcode = current;
-if (passcode.length < MIN_LENGTH || !/^[A-Za-z0-9_-]+$/.test(passcode)) {
+if (passcode.length < ORGANIZER_PASSCODE_MIN_LENGTH || !/^[A-Za-z0-9_-]+$/.test(passcode)) {
   passcode = randomBytes(24).toString("base64url");
   const kept = lines.filter((line) => !line.startsWith(KEY));
   writeFileSync(ENV_FILE, [...kept, `${KEY}${passcode}`, ""].join("\n"));

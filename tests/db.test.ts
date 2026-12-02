@@ -290,3 +290,126 @@ describe("authorization", () => {
     expect(await rpc("player_state", alice.token)).toMatchObject({ answer: null, my_points: null, total: null, rank: null });
   });
 });
+
+describe("restarting a game", () => {
+  const OTHER_PACK = {
+    id: "other",
+    title: "Other pack",
+    questions: [{ prompt: "Capital of Maryland?", choices: ["Annapolis", "Baltimore", "College Park"], answer: 0, seconds: 15 }],
+  };
+
+  async function playFirstQuestion(code: string, hostToken: string): Promise<{ token: string }> {
+    const alice = await rpc<{ token: string }>("join_game", code, "Alice");
+    await rpc("host_advance", hostToken, "lobby", 0);
+    await openCurrentQuestion();
+    await rpc("submit_answer", alice.token, 0, 1);
+    await rpc("host_advance", hostToken, "question", 0);
+    return alice;
+  }
+
+  it("sends everyone back to the lobby with the same code, host token and players", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await playFirstQuestion(code, host_token);
+    await rpc("host_advance", host_token, "reveal", 0);
+
+    expect(await rpc("host_restart", host_token, null)).toEqual({ phase: "lobby", position: 0 });
+
+    expect(await rpc("host_state", host_token)).toMatchObject({
+      code,
+      phase: "lobby",
+      position: 0,
+      opens_at: null,
+      join_locked: false,
+      player_count: 1,
+      title: "Sample pack",
+      question_count: 2,
+    });
+    expect(await rpc("player_state", alice.token)).toMatchObject({ status: "ok", phase: "lobby", my_choice: null });
+    expect(await rpc("join_game", code, "Bob")).toMatchObject({ code });
+  });
+
+  it("clears scores and answers so the next round starts from zero", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await playFirstQuestion(code, host_token);
+    await rpc("host_restart", host_token, null);
+
+    await rpc("host_advance", host_token, "lobby", 0);
+    await openCurrentQuestion();
+    expect(await rpc("submit_answer", alice.token, 0, 2)).toMatchObject({ status: "locked", choice: 2 });
+    await rpc("host_advance", host_token, "question", 0);
+    expect(await rpc("player_state", alice.token)).toMatchObject({ my_choice: 2, my_points: 0, total: 0 });
+  });
+
+  it("restarts from the middle of a question and closes the old one", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await rpc<{ token: string }>("join_game", code, "Alice");
+    await rpc("host_advance", host_token, "lobby", 0);
+    await openCurrentQuestion();
+
+    await rpc("host_restart", host_token, null);
+    expect(await rpc("submit_answer", alice.token, 0, 1)).toMatchObject({ status: "closed" });
+    expect(await rpc("host_advance", host_token, "question", 0)).toMatchObject({ phase: "lobby", position: 0 });
+  });
+
+  it("switches to another pack and keeps the code", async () => {
+    const { code, host_token } = await newGame();
+    await rpc("load_pack", PASSCODE, JSON.stringify(OTHER_PACK));
+    const alice = await playFirstQuestion(code, host_token);
+
+    await rpc("host_restart", host_token, "other");
+    expect(await rpc("host_state", host_token)).toMatchObject({ code, title: "Other pack", question_count: 1 });
+
+    await rpc("host_advance", host_token, "lobby", 0);
+    await openCurrentQuestion();
+    expect(await rpc("player_state", alice.token)).toMatchObject({
+      prompt: "Capital of Maryland?",
+      choices: ["Annapolis", "Baltimore", "College Park"],
+      question_count: 1,
+    });
+    await rpc("host_advance", host_token, "question", 0);
+    expect(await rpc("host_advance", host_token, "reveal", 0)).toMatchObject({ phase: "final" });
+  });
+
+  it("keeps removed players out", async () => {
+    const { code, host_token } = await newGame();
+    const troll = await rpc<{ token: string }>("join_game", code, "Troll");
+    const lobby = await rpc<{ lobby: { id: string }[] }>("host_state", host_token);
+    await rpc("host_kick", host_token, lobby.lobby.at(0)?.id);
+
+    await rpc("host_restart", host_token, null);
+    expect(await rpc("player_state", troll.token)).toMatchObject({ status: "kicked" });
+    expect(await rpcError("join_game", code, "troll")).toBe("QZ409");
+  });
+
+  it("moves the purge clock so a restarted game survives the next create", async () => {
+    const { code, host_token } = await newGame();
+    await asAdmin("update quiz.games set created_at = now() - interval '80 hours'");
+    await rpc("host_restart", host_token, null);
+
+    await rpc("create_game", PASSCODE, "sample", null);
+    expect(await rpc("host_state", host_token)).toMatchObject({ status: "ok", code });
+  });
+
+  it("changes nothing for an unknown pack", async () => {
+    const { code, host_token } = await newGame();
+    await playFirstQuestion(code, host_token);
+
+    expect(await rpcError("host_restart", host_token, "missing")).toBe("QZ404");
+    expect(await rpc("host_state", host_token)).toMatchObject({ phase: "reveal", title: "Sample pack", answered: 1 });
+  });
+
+  it("rejects a wrong host token", async () => {
+    await newGame();
+    expect(await rpcError("host_restart", "wrong", null)).toBe("QZ401");
+    expect(await rpcError("host_packs", "wrong")).toBe("QZ401");
+  });
+
+  it("lists loaded packs without their questions", async () => {
+    const { host_token } = await newGame();
+    await rpc("load_pack", PASSCODE, JSON.stringify(OTHER_PACK));
+    expect(await rpc("host_packs", host_token)).toEqual([
+      { id: "other", title: "Other pack", question_count: 1 },
+      { id: "sample", title: "Sample pack", question_count: 2 },
+    ]);
+  });
+});

@@ -44,7 +44,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
   switch (screen.kind) {
     case "lobby":
       return (
-        <div className="stack">
+        <div className="stack center">
           <div className="check-badge" aria-hidden="true">
             ✓
           </div>
@@ -84,10 +84,10 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
       );
     case "sent":
       return (
-        <div className="stack">
+        <div className="stack center">
           <p className="eyebrow">Question {screen.position + 1}</p>
           <h1>{screen.confirmed ? "Answer locked in" : "Sending your answer…"}</h1>
-          <div className={choiceClass(screen.choice)}>
+          <div className={`${choiceClass(screen.choice)} picked`}>
             <ChoiceMark index={screen.choice} />
             <span className="choice-text">{screen.choiceText}</span>
           </div>
@@ -104,10 +104,18 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
     case "result": {
       const correct = screen.choice === screen.answer;
       return (
-        <div className="stack">
+        <div className="stack center">
           <div className={correct ? "result-badge good" : "result-badge"}>{correct ? "Correct" : screen.choice === null ? "No answer" : "Not quite"}</div>
           <h1>{correct ? `+${screen.points} points` : "0 points"}</h1>
-          {!correct && <p className="lede">The answer was {screen.answerText}.</p>}
+          {!correct && (
+            <>
+              <p className="lede">The answer was</p>
+              <div className={`${choiceClass(screen.answer)} answer-tile`}>
+                <ChoiceMark index={screen.answer} />
+                <span className="choice-text">{screen.answerText}</span>
+              </div>
+            </>
+          )}
           <div className="card row">
             <div>
               <strong className="big-number">{ordinal(screen.rank)}</strong>

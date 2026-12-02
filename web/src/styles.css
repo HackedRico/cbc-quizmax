@@ -115,9 +115,18 @@ button {
 }
 
 .card.row {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 40px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 20px 0;
+}
+
+.card.row > div + div {
+  border-left: 2px solid var(--line);
+}
+
+.stack.center > .card,
+.stack.center > .choice {
+  align-self: stretch;
 }
 
 .big-number {
@@ -331,6 +340,8 @@ button {
 }
 
 .phone {
+  --zoom: 1;
+  zoom: var(--zoom);
   min-height: 100%;
   max-width: 480px;
   margin: 0 auto;
@@ -434,7 +445,6 @@ button {
 }
 
 .result-badge {
-  align-self: flex-start;
   padding: 8px 18px;
   border: var(--edge);
   border-radius: 999px;
@@ -549,6 +559,39 @@ button.choice:active {
   transform: translateY(-50%);
 }
 
+.choice.picked {
+  min-height: clamp(180px, 36vh, 340px);
+  padding: 20px;
+}
+
+.picked .choice-mark {
+  font-size: 26px;
+}
+
+.picked .choice-mark svg {
+  width: 30px;
+  height: 30px;
+}
+
+.picked .choice-art {
+  right: -40px;
+  bottom: -40px;
+  width: 220px;
+  height: 220px;
+}
+
+.picked .choice-text {
+  font-size: 32px;
+}
+
+.choice.answer-tile {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  box-shadow: none;
+}
+
 .choice-text {
   position: relative;
   font-size: 21px;
@@ -638,8 +681,9 @@ button.choice:active {
 .lobby-join {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: calc(var(--u) * 1.4);
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 1.6);
 }
 
 .code {
@@ -657,8 +701,8 @@ button.choice:active {
 }
 
 .qr {
-  width: calc(var(--u) * 18);
-  height: calc(var(--u) * 18);
+  width: calc(var(--u) * 21);
+  height: calc(var(--u) * 21);
   padding: calc(var(--u) * 0.4);
   border: calc(var(--u) * 0.25) solid var(--ink);
   border-radius: calc(var(--u) * 1);
@@ -1176,6 +1220,65 @@ button.choice:active {
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
   }
+
+  .stack.center {
+    gap: 8px;
+  }
+
+  .countdown {
+    width: 140px;
+    height: 140px;
+  }
+
+  .countdown span {
+    font-size: 60px;
+  }
+
+  .check-badge {
+    width: 56px;
+    height: 56px;
+    font-size: 28px;
+  }
+
+  .big-number {
+    font-size: 34px;
+  }
+
+  .result-badge + h1 {
+    font-size: 38px;
+  }
+
+  .card.row {
+    padding: 10px 0;
+  }
+
+  .choice.picked {
+    min-height: 120px;
+  }
+}
+
+@media (min-width: 700px) and (min-height: 760px) {
+  .phone {
+    --zoom: 1.12;
+  }
+}
+
+@media (min-width: 700px) and (min-height: 880px) {
+  .phone {
+    --zoom: 1.3;
+  }
+}
+
+@media (min-width: 700px) and (min-height: 1000px) {
+  .phone {
+    --zoom: 1.45;
+  }
+}
+
+@media (min-width: 1600px) and (min-height: 1300px) {
+  .phone {
+    --zoom: 1.8;
+  }
 }
 
 @media (min-width: 640px) and (min-height: 700px) {
@@ -1183,7 +1286,7 @@ button.choice:active {
     justify-content: center;
   }
 
-  .join form {
+  .phone.join form {
     flex: 0 0 auto;
   }
 
@@ -1240,8 +1343,9 @@ button.choice:active {
   width: min(560px, 92vw);
   max-height: 88vh;
   padding: 0;
-  border: 0;
+  border: var(--edge);
   border-radius: 22px;
+  box-shadow: 0 6px 0 var(--ink);
   background: var(--paper);
   color: var(--ink);
   font-size: 17px;
@@ -1259,8 +1363,9 @@ button.choice:active {
 }
 
 .menu-body h2 {
-  font-size: 26px;
-  letter-spacing: -0.3px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .menu-body > .button {
@@ -1281,9 +1386,11 @@ button.choice:active {
   display: grid;
   gap: 2px;
   text-align: left;
-  border: 1.5px solid var(--line);
+  border: 2px solid var(--line);
   border-radius: 14px;
   background: var(--card);
+  font-size: 18px;
+  font-weight: 800;
   cursor: pointer;
 }
 

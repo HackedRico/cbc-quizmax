@@ -142,6 +142,35 @@ language sql stable set search_path = '' as $$
   ) top
 $$;
 
+create function quiz.game_lock_key(p_game uuid) returns bigint
+language sql immutable set search_path = '' as $$
+  select hashtextextended(p_game::text, 0)
+$$;
+
+create function quiz.host_game_id(p_host_token text) returns uuid
+language plpgsql stable set search_path = '' as $$
+declare
+  game_id uuid;
+begin
+  select id into game_id from quiz.games where host_token_hash = quiz.hash_token(p_host_token);
+  if game_id is null then
+    perform quiz.fail('QZ401', 'Unknown host token');
+  end if;
+  return game_id;
+end
+$$;
+
+create function quiz.purge_stale_games() returns void
+language plpgsql set search_path = '' as $$
+declare
+  stale uuid;
+begin
+  for stale in select id from quiz.games where created_at < now() - interval '72 hours' loop
+    perform quiz.delete_game(stale);
+  end loop;
+end
+$$;
+
 create function public.load_pack(p_passcode text, p_pack jsonb) returns text
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -164,12 +193,9 @@ declare
   game_code text := p_code;
   host_token text := quiz.new_token();
   game_id uuid;
-  stale uuid;
 begin
   perform quiz.require_organizer(p_passcode);
-  for stale in select id from quiz.games where created_at < now() - interval '12 hours' loop
-    perform quiz.delete_game(stale);
-  end loop;
+  perform quiz.purge_stale_games();
 
   select * into pack from quiz.packs where id = p_pack_id;
   if not found then
@@ -219,10 +245,20 @@ $$;
 create function public.join_game(p_code text, p_nickname text) returns json
 language plpgsql security definer set search_path = '' as $$
 declare
+  max_raw_length constant int := 100;
+  hidden_characters constant text :=
+    '[\x01-\x1f\x7f-\x9f\x200b-\x200f\x202a-\x202e\x2060-\x2064\x2066-\x2069\xfeff]';
   game quiz.games;
-  nickname text := regexp_replace(btrim(coalesce(p_nickname, '')), '\s+', ' ', 'g');
+  nickname text;
   token text := quiz.new_token();
 begin
+  if length(p_nickname) > max_raw_length then
+    perform quiz.fail('QZ422', 'Nickname must be 1 to 20 characters');
+  end if;
+  nickname := btrim(regexp_replace(coalesce(p_nickname, ''), '\s+', ' ', 'g'));
+  if nickname ~ hidden_characters then
+    perform quiz.fail('QZ422', 'Nickname has hidden characters, type it again with plain text');
+  end if;
   if length(nickname) not between 1 and 20 then
     perform quiz.fail('QZ422', 'Nickname must be 1 to 20 characters');
   end if;
@@ -293,7 +329,7 @@ end
 $$;
 
 create function public.submit_answer(p_token text, p_position int, p_choice int) returns json
-language plpgsql security definer set search_path = '' set synchronous_commit = off as $$
+language plpgsql security definer set search_path = '' as $$
 declare
   me quiz.players;
   game quiz.games;
@@ -302,13 +338,19 @@ declare
   points int := 0;
   stored int;
 begin
+  perform set_config('synchronous_commit', 'off', true);
   select * into me from quiz.players where token_hash = quiz.hash_token(p_token);
   if not found or me.kicked then
     return json_build_object('status', 'gone');
   end if;
+  perform pg_advisory_xact_lock_shared(quiz.game_lock_key(me.game_id));
   select * into game from quiz.games where id = me.game_id;
   if game.phase <> 'question' or game.position <> p_position then
     return json_build_object('status', 'closed');
+  end if;
+  select choice into stored from quiz.answers where player_id = me.id and position = p_position;
+  if found then
+    return json_build_object('status', 'locked', 'choice', stored);
   end if;
   if now() < game.opens_at - interval '1 second' then
     return json_build_object('status', 'early');
@@ -372,7 +414,7 @@ begin
       from generate_series(0, cardinality(q.choices) - 1) i
       left join (select choice, count(*) n from quiz.answers
                  where game_id = game.id and position = game.position group by choice) c on c.choice = i) end,
-    'leaders', case when game.phase in ('reveal', 'final') then quiz.leaderboard(game.id, 5) end
+    'leaders', case when game.phase in ('reveal', 'final') then quiz.leaderboard(game.id, 10) end
   );
 end
 $$;
@@ -384,11 +426,14 @@ declare
   lead interval := interval '6 seconds';
   next_seconds int;
 begin
-  select * into game from quiz.games where host_token_hash = quiz.hash_token(p_host_token) for update;
+  select * into game from quiz.games where host_token_hash = quiz.hash_token(p_host_token);
   if not found then
     perform quiz.fail('QZ401', 'Unknown host token');
   end if;
-  if game.phase <> p_phase or game.position <> p_position then
+  perform pg_advisory_xact_lock(quiz.game_lock_key(game.id));
+  select * into game from quiz.games where id = game.id for update;
+  if game.phase <> p_phase or game.position <> p_position
+    or (game.phase = 'question' and now() < game.opens_at) then
     return json_build_object('phase', game.phase, 'position', game.position);
   end if;
 
@@ -449,6 +494,55 @@ begin
 end
 $$;
 
+create function public.host_packs(p_host_token text) returns json
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform quiz.host_game_id(p_host_token);
+  return (
+    select coalesce(json_agg(json_build_object(
+      'id', id, 'title', title, 'question_count', jsonb_array_length(questions)) order by title, id), '[]'::json)
+    from quiz.packs
+  );
+end
+$$;
+
+create function public.host_restart(p_host_token text, p_pack_id text default null) returns json
+language plpgsql security definer set search_path = '' as $$
+declare
+  target uuid := quiz.host_game_id(p_host_token);
+  pack quiz.packs;
+begin
+  perform pg_advisory_xact_lock(quiz.game_lock_key(target));
+
+  if p_pack_id is not null then
+    select * into pack from quiz.packs where id = p_pack_id;
+    if not found then
+      perform quiz.fail('QZ404', 'No pack with that id, load it first');
+    end if;
+    delete from quiz.game_questions where game_id = target;
+    insert into quiz.game_questions (game_id, position, prompt, choices, answer, seconds)
+    select target, q.ordinality - 1, q.value ->> 'prompt',
+           array(select jsonb_array_elements_text(q.value -> 'choices')),
+           (q.value ->> 'answer')::int, (q.value ->> 'seconds')::int
+    from jsonb_array_elements(pack.questions) with ordinality q;
+    update quiz.games set title = pack.title, question_count = jsonb_array_length(pack.questions)
+    where id = target;
+  end if;
+
+  delete from quiz.answers where game_id = target;
+  update quiz.players set total = 0 where game_id = target and total <> 0;
+  update quiz.games set
+    phase = 'lobby',
+    position = 0,
+    opens_at = null,
+    closes_at = null,
+    join_locked = false,
+    created_at = now()
+  where id = target;
+  return json_build_object('phase', 'lobby', 'position', 0);
+end
+$$;
+
 revoke execute on all functions in schema public from public;
 grant execute on function
   public.load_pack(text, jsonb),
@@ -461,5 +555,7 @@ grant execute on function
   public.host_advance(text, text, int),
   public.host_set_join_locked(text, boolean),
   public.host_kick(text, uuid),
-  public.end_game(text)
+  public.end_game(text),
+  public.host_packs(text),
+  public.host_restart(text, text)
 to anon, authenticated;

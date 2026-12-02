@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { ServerClock, parseInstant } from "../web/src/lib/clock.ts";
-import { playerStateSchema, submitReplySchema } from "../web/src/lib/contract.ts";
+import { ServerClock } from "../web/src/lib/clock.ts";
+import { createdGameSchema, hostStateSchema, playerStateSchema, submitReplySchema } from "../web/src/lib/contract.ts";
 import type { Rpc, RpcResult } from "../web/src/lib/rpc.ts";
 import { nextPollDelay, retryDelay, sleep } from "../web/src/lib/timing.ts";
 import { fail, organizerRpc } from "./env.ts";
@@ -15,15 +15,6 @@ const settings = {
   talkMs: Number(process.env.TALK_MS ?? 10_000),
 };
 
-const created = z.object({ code: z.string(), host_token: z.string() });
-const hostView = z.object({
-  phase: z.enum(["lobby", "question", "reveal", "final"]),
-  position: z.int(),
-  question_count: z.int(),
-  closes_at: z.string().nullable(),
-  player_count: z.int(),
-  answered: z.int().nullable(),
-});
 const joined = z.object({ token: z.string() });
 
 const latencies = new Map<string, number[]>();
@@ -95,7 +86,10 @@ async function answer(rpc: Rpc, token: string, position: number, choice: number)
 
 async function host(rpc: Rpc, token: string): Promise<string[]> {
   const report: string[] = [];
-  const view = async () => data(await rpc("host_state", { p_host_token: token }), hostView, "host_state");
+  const view = async () => {
+    const state = data(await rpc("host_state", { p_host_token: token }), hostStateSchema, "host_state");
+    return state.status === "ok" ? state : fail("host_state: the game is gone");
+  };
   const advance = async (phase: string, position: number) =>
     rpc("host_advance", { p_host_token: token, p_phase: phase, p_position: position });
 
@@ -107,7 +101,7 @@ async function host(rpc: Rpc, token: string): Promise<string[]> {
   while (state.phase !== "final") {
     state = await view();
     if (state.phase === "question") {
-      const closesAt = parseInstant(state.closes_at ?? new Date().toISOString());
+      const closesAt = state.closes_at ?? Date.now();
       while (Date.now() < closesAt + 2500 && (state.answered ?? 0) < state.player_count) {
         await sleep(1000);
         state = await view();
@@ -148,7 +142,7 @@ const { rpc: organizer, passcode } = organizerRpc();
 const rpc = timed(organizer);
 const game = data(
   await rpc("create_game", { p_passcode: passcode, p_pack_id: settings.packId, p_code: settings.code }),
-  created,
+  createdGameSchema,
   "create_game",
 );
 console.log(`Game ${game.code} with ${settings.players} bots on pack ${settings.packId}`);

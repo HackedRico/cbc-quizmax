@@ -1,7 +1,5 @@
-import { z } from "zod";
+import { createdGameSchema } from "../web/src/lib/contract.ts";
 import { fail, organizerRpc, requireEnv } from "./env.ts";
-
-const created = z.object({ code: z.string(), host_token: z.string() });
 
 async function create(packId: string | undefined, code: string | undefined): Promise<void> {
   if (!packId) fail("Usage: npm run game:create -- <pack-id> [6-digit code]");
@@ -9,7 +7,7 @@ async function create(packId: string | undefined, code: string | undefined): Pro
   const appUrl = requireEnv("APP_URL");
   const result = await rpc("create_game", { p_passcode: passcode, p_pack_id: packId, p_code: code ?? null });
   if (result.kind !== "ok") fail(result.kind === "rejected" ? result.message : result.reason);
-  const game = created.parse(result.data);
+  const game = createdGameSchema.parse(result.data);
   console.log(`Game code: ${game.code}`);
   console.log(`Players join at: ${appUrl}/?code=${game.code}`);
   console.log(`Projector (keep private): ${appUrl}/host#token=${game.host_token}`);

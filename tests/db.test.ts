@@ -195,6 +195,21 @@ describe("a full game", () => {
     expect(await rpc("host_state", host_token)).toMatchObject({ status: "gone" });
   });
 
+  it("shows the projector the top ten scores at the reveal", async () => {
+    const { code, host_token } = await newGame();
+    const players = [];
+    for (let i = 0; i < 12; i++) players.push(await rpc<{ token: string }>("join_game", code, `Player ${i}`));
+    await rpc("host_advance", host_token, "lobby", 0);
+    await openCurrentQuestion();
+    for (const player of players.slice(0, 11)) await rpc("submit_answer", player.token, 0, 1);
+    await rpc("host_advance", host_token, "question", 0);
+
+    const { leaders } = await rpc<{ leaders: { nickname: string; total: number }[] }>("host_state", host_token);
+    expect(leaders).toHaveLength(10);
+    expect(leaders.every((leader) => leader.total > 0)).toBe(true);
+    expect(leaders.map((leader) => leader.total)).toEqual(leaders.map((leader) => leader.total).toSorted((a, b) => b - a));
+  });
+
   it("ignores a reveal pressed during the countdown", async () => {
     const { code, host_token } = await newGame();
     await rpc("join_game", code, "Alice");

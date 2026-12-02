@@ -28,13 +28,22 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
 
   useEffect(() => {
     let stopped = false;
+    let inFlight = false;
+    let pollAgain = false;
     let failureCount = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     async function poll(): Promise<void> {
+      if (stopped) return;
+      if (inFlight) {
+        pollAgain = true;
+        return;
+      }
+      inFlight = true;
       clearTimeout(timer);
       const sentAt = Date.now();
       const result = await rpc("host_state", { p_host_token: token });
+      inFlight = false;
       if (stopped) return;
       const parsed = result.kind === "ok" ? hostStateSchema.safeParse(result.data) : null;
       if (!parsed?.success) {
@@ -48,7 +57,8 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
       clock.observe(parsed.data.server_now, sentAt, Date.now());
       stateRef.current = parsed.data;
       setState(parsed.data);
-      if (parsed.data.status === "ok") timer = setTimeout(poll, POLL_MS.host);
+      if (parsed.data.status === "ok") timer = setTimeout(poll, pollAgain ? 0 : POLL_MS.host);
+      pollAgain = false;
     }
 
     refresh.current = () => void poll();

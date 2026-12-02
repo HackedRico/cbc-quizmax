@@ -16,18 +16,22 @@ export function createRpc({ url, key }: { url: string; key: string }): Rpc {
   return async (fn, args, timeoutMs = DEFAULT_TIMEOUT_MS) => {
     let status: number;
     let text: string;
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), timeoutMs);
     try {
       const response = await fetch(`${url}/rest/v1/rpc/${fn}`, {
         method: "POST",
         headers: { apikey: key, "content-type": "application/json", accept: "application/json" },
         body: JSON.stringify(args),
         cache: "no-store",
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: abort.signal,
       });
       status = response.status;
       text = await response.text();
     } catch (error) {
       return { kind: "offline", reason: error instanceof Error ? error.message : String(error) };
+    } finally {
+      clearTimeout(timer);
     }
 
     const body = parseJson(text);

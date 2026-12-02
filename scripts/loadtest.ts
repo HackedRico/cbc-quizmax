@@ -12,6 +12,7 @@ const settings = {
   joinWindowMs: Number(process.env.JOIN_WINDOW_MS ?? 20_000),
   lobbyMs: Number(process.env.LOBBY_MS ?? 5_000),
   revealMs: Number(process.env.REVEAL_MS ?? 8_000),
+  talkMs: Number(process.env.TALK_MS ?? 10_000),
 };
 
 const created = z.object({ code: z.string(), host_token: z.string() });
@@ -110,6 +111,7 @@ async function host(rpc: Rpc, token: string): Promise<string[]> {
         state = await view();
       }
       report.push(`question ${state.position + 1}: ${state.answered ?? 0} of ${state.player_count} answered`);
+      await sleep(settings.talkMs);
       await advance("question", state.position);
     } else if (state.phase === "reveal") {
       await sleep(settings.revealMs);

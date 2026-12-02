@@ -14,8 +14,8 @@ describe("nextPollDelay", () => {
     expect(nextPollDelay({ phase: "question", nowMs: 0, closesAtMs: 20_000 }, always(0))).toBe(POLL_MS.questionCap);
   });
 
-  it("polls soon after a question that already closed", () => {
-    expect(nextPollDelay({ phase: "question", nowMs: 50_000, closesAtMs: 20_000 }, always(0))).toBe(500);
+  it("drops to the reveal pace once the question has closed", () => {
+    expect(nextPollDelay({ phase: "question", nowMs: 50_000, closesAtMs: 20_000 }, always(0))).toBe(POLL_MS.reveal - 500);
   });
 });
 

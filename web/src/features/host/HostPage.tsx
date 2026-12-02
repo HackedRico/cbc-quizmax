@@ -27,7 +27,7 @@ function HostView({ token }: { token: string }): ReactElement {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLButtonElement) return;
+      if (event.repeat || event.target instanceof HTMLButtonElement) return;
       if (event.key === " " || event.key === "ArrowRight" || event.key === "Enter") {
         event.preventDefault();
         game.advance();

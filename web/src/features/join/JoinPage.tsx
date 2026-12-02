@@ -3,6 +3,7 @@ import { z } from "zod";
 import { rpc } from "../../lib/api.ts";
 import { navigate } from "../../lib/navigate.ts";
 import { readPlayerSession, savePlayerSession } from "../../lib/session.ts";
+import { ShapeSet } from "../../ui/choices.tsx";
 
 const joinReply = z.object({ token: z.string(), nickname: z.string(), code: z.string() });
 
@@ -47,7 +48,8 @@ export function JoinPage(): ReactElement {
   return (
     <main className="phone join">
       <form className="stack fill" onSubmit={(event) => void join(event)}>
-        <p className="eyebrow">Claude Builder Club · UMD</p>
+        <ShapeSet className="hero" />
+        <p className="eyebrow">Claude Builder Club at UMD</p>
         <h1>Join the quiz</h1>
         <p className="lede">Enter the game code from the big screen and pick a nickname.</p>
         <label htmlFor="game-code">Game code</label>

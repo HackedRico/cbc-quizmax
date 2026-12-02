@@ -2,7 +2,7 @@ import { type ReactElement, useEffect } from "react";
 import { rpc } from "../../lib/api.ts";
 import { navigate } from "../../lib/navigate.ts";
 import { clearPlayerSession, type PlayerSession, readPlayerSession } from "../../lib/session.ts";
-import { ChoiceMark, choiceClass } from "../../ui/choices.tsx";
+import { Brand, ChoiceMark, Countdown, ShapeSet, choiceClass } from "../../ui/choices.tsx";
 import { ordinal } from "../../ui/ordinal.ts";
 import { useNow } from "../../ui/useNow.ts";
 import { deriveScreen, type Screen } from "./screen.ts";
@@ -25,7 +25,7 @@ function PlayerGameView({ session }: { session: PlayerSession }): ReactElement {
   return (
     <main className="phone">
       <header className="phone-bar">
-        <span className="brand">CBC Quizmax</span>
+        <Brand />
         <span className="muted">{progress ?? session.nickname}</span>
       </header>
       {game.offline && (
@@ -61,7 +61,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
         <div className="stack center">
           <p className="eyebrow">Question {screen.position + 1}</p>
           <h1>Get ready</h1>
-          <strong className="countdown">{screen.secondsLeft}</strong>
+          <Countdown seconds={screen.secondsLeft} />
         </div>
       );
     case "question":
@@ -124,6 +124,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
     case "final":
       return (
         <div className="stack center">
+          <ShapeSet className="hero" />
           <p className="eyebrow">Final results</p>
           <h1>You finished {ordinal(screen.rank)}</h1>
           <strong className="big-number">{screen.total} points</strong>

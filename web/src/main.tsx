@@ -5,9 +5,7 @@ import { JoinPage } from "./features/join/index.ts";
 import { PlayPage } from "./features/play/index.ts";
 import "@fontsource/lora/400.css";
 import "@fontsource/lora/500.css";
-import "@fontsource/poppins/400.css";
-import "@fontsource/poppins/600.css";
-import "@fontsource/poppins/700.css";
+import "@fontsource-variable/bricolage-grotesque/wdth.css";
 import "./styles.css";
 
 const HostPage = lazy(() => import("./features/host/index.ts").then(({ HostPage }) => ({ default: HostPage })));

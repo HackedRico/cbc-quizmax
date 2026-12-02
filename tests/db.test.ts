@@ -95,6 +95,52 @@ describe("joining", () => {
     expect(await rpcError("join_game", code, "Terp")).toBe("QZ423");
   });
 
+  it.each([
+    ["a control character", "Bell\u0007"],
+    ["a delete character", "Del\u007f"],
+    ["a zero width space", "Ter​p"],
+    ["a right to left mark", "Terp‏"],
+    ["a right to left override", "\u202eTerp"],
+    ["a word joiner", "Te⁠rp"],
+    ["an invisible plus", "Terp⁤"],
+    ["a right to left isolate", "⁧Terp"],
+    ["a pop directional isolate", "Terp⁩"],
+    ["a byte order mark", "﻿Terp"],
+  ])("rejects a nickname with %s", async (_, nickname) => {
+    const { code } = await newGame();
+    expect(await rpcError("join_game", code, nickname)).toBe("QZ422");
+  });
+
+  it("tells the player how to fix a nickname with hidden characters", async () => {
+    const { code } = await newGame();
+    await expect(rpc("join_game", code, "Ter​p")).rejects.toMatchObject({
+      code: "QZ422",
+      message: expect.stringMatching(/hidden characters/),
+    });
+  });
+
+  it("trims and collapses every kind of whitespace", async () => {
+    const { code } = await newGame();
+    expect(await rpc("join_game", code, "\tTerp \n  Bot\r\n")).toMatchObject({ nickname: "Terp Bot" });
+  });
+
+  it("accepts accents, other scripts and emoji", async () => {
+    const { code } = await newGame();
+    expect(await rpc("join_game", code, "Zoë 日本 🐢")).toMatchObject({ nickname: "Zoë 日本 🐢" });
+  });
+
+  it("keeps nicknames between 1 and 20 characters", async () => {
+    const { code } = await newGame();
+    expect(await rpcError("join_game", code, "   ")).toBe("QZ422");
+    expect(await rpcError("join_game", code, "x".repeat(21))).toBe("QZ422");
+    expect(await rpc("join_game", code, "x".repeat(20))).toMatchObject({ nickname: "x".repeat(20) });
+  });
+
+  it("rejects oversized input before normalizing it", async () => {
+    const { code } = await newGame();
+    expect(await rpcError("join_game", code, " ".repeat(10_000) + "Bob")).toBe("QZ422");
+  });
+
   it("keeps the tables out of reach of the API role", async () => {
     await expect(db.query("select * from quiz.players")).rejects.toThrow(/permission denied/);
   });
@@ -194,5 +240,38 @@ describe("a full game", () => {
     await rpc("host_kick", host_token, lobby.lobby.at(0)?.id);
     expect(await rpc("player_state", troll.token)).toMatchObject({ status: "kicked" });
     expect(await rpc("host_state", host_token)).toMatchObject({ player_count: 0, lobby: [] });
+  });
+});
+
+describe("authorization", () => {
+  it("lets a host kick only players in their own game", async () => {
+    const mine = await newGame();
+    const other = await rpc<{ code: string; host_token: string }>("create_game", PASSCODE, "sample", null);
+    const stranger = await rpc<{ token: string }>("join_game", other.code, "Stranger");
+    const lobby = await rpc<{ lobby: { id: string }[] }>("host_state", other.host_token);
+
+    expect(await rpc("host_kick", mine.host_token, lobby.lobby.at(0)?.id)).toBeNull();
+    expect(await rpc("player_state", stranger.token)).toMatchObject({ status: "ok" });
+  });
+
+  it("changes nothing for a wrong host token", async () => {
+    const { code, host_token } = await newGame();
+    await rpc("join_game", code, "Alice");
+
+    expect(await rpcError("host_advance", "wrong", "lobby", 0)).toBe("QZ401");
+    expect(await rpc("host_set_join_locked", "wrong", true)).toBeNull();
+    expect(await rpc("end_game", "wrong")).toBe(false);
+    expect(await rpc("host_state", "wrong")).toMatchObject({ status: "gone" });
+    expect(await rpc("host_state", host_token)).toMatchObject({ phase: "lobby", join_locked: false, player_count: 1 });
+  });
+
+  it("keeps the answer and points from players until the reveal", async () => {
+    const { code, host_token } = await newGame();
+    const alice = await rpc<{ token: string }>("join_game", code, "Alice");
+    await rpc("host_advance", host_token, "lobby", 0);
+    await openCurrentQuestion();
+
+    expect(await rpc("submit_answer", alice.token, 0, 1)).toEqual({ status: "locked", choice: 1 });
+    expect(await rpc("player_state", alice.token)).toMatchObject({ answer: null, my_points: null, total: null, rank: null });
   });
 });

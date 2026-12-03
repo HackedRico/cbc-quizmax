@@ -1,6 +1,6 @@
 # CBC Quizmax
 
-A live quiz game for Claude Builder Club workshops at UMD. The projector shows the question, and about 300 people answer on their phones. Claude writes the question packs.
+Quizmax is a live quiz game built for Claude Builder Club at UMD events. The projector shows each question, and players answer on their phones. Claude writes the question packs.
 
 <p>
 	<img src="docs/images/projector.png" alt="The projector showing a question with four colored answers" width="72%">
@@ -10,6 +10,7 @@ A live quiz game for Claude Builder Club workshops at UMD. The projector shows t
 ## What it does
 
 - Players scan a code or open the site, type a 6-digit game code and a nickname, and play. No app or account.
+- An organizer clicks **Create a game** on the front page, types the passcode, and picks a question pack.
 - The organizer runs the game from the projector laptop with one **Next** button.
 - Faster correct answers score more points. A podium shows the winners at the end.
 - Each game and its data are deleted after 72 hours, or at once from the podium.

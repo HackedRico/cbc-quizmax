@@ -1,6 +1,6 @@
 # Event runbook
 
-Follow these steps to run a CBC Quizmax game at a workshop. The steps assume a finished setup from the [README](../README.md) and a deployed site on Vercel.
+Follow these steps to run a CBC Quizmax game at a workshop. The steps assume a finished [setup](setup.md) and a deployed site on Vercel.
 
 ## The day before
 

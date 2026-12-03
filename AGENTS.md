@@ -1,6 +1,6 @@
 # Agent guide
 
-Rules for any coding agent that works in this repo. [README.md](README.md) covers setup, commands, the pack format and the security model. [docs/runbook.md](docs/runbook.md) covers running a live event. Read the README's security model before you change SQL or code that calls an RPC.
+Rules for any coding agent that works in this repo. [docs/setup.md](docs/setup.md) covers setup and commands, [docs/packs.md](docs/packs.md) the pack format, and [docs/how-it-works.md](docs/how-it-works.md) the game flow and the security model. [docs/runbook.md](docs/runbook.md) covers running a live event. Read the [security model](docs/how-it-works.md#security-model) before you change SQL or code that calls an RPC.
 
 ## Done
 
@@ -8,7 +8,7 @@ A change is done when all three hold:
 
 - `npm run check` passes. It type-checks, checks feature import boundaries and validates every pack. The pre-commit hook runs it.
 - `npm test` passes. It runs the migrations in PGlite, so it needs no Supabase project and no credentials.
-- The README and the runbook still match the code. They quote numbers from it: poll intervals, join limits, pack limits, the 72 hour purge. Update the doc in the same commit as the number.
+- The README and the docs in `docs` still match the code. They quote numbers from it: poll intervals, join limits, pack limits, the 72 hour purge. Update the doc in the same commit as the number.
 
 ## Code
 

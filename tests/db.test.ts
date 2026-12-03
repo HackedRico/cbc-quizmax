@@ -244,14 +244,15 @@ describe("a full game", () => {
     expect(leaders.map((leader) => leader.total)).toEqual(leaders.map((leader) => leader.total).toSorted((a, b) => b - a));
   });
 
-  it("hides the question from phones until the countdown ends", async () => {
+  it("hides the question from phones until two seconds before the countdown ends", async () => {
     const { code, host_token } = await newGame();
     const alice = await rpc<{ token: string }>("join_game", code, "Alice");
     await rpc("host_advance", host_token, "lobby", 0);
     expect(await rpc("player_state", alice.token)).toMatchObject({ phase: "question", prompt: null, choices: null });
     expect(await rpc("host_state", host_token)).toMatchObject({ prompt: "2 + 2?" });
 
-    await asAdmin("update quiz.games set opens_at = now() + interval '500 milliseconds'");
+    await asAdmin("update quiz.games set opens_at = now() + interval '1500 milliseconds'");
+    expect(await rpc("player_state", alice.token)).toMatchObject({ prompt: "2 + 2?", answer: null });
     expect(await rpc("submit_answer", alice.token, 0, 1)).toMatchObject({ status: "early" });
   });
 

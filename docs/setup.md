@@ -39,6 +39,14 @@
 
 	Vite serves the app at `http://localhost:5173`. `APP_URL` in `.env.local` must match the address that players will open, because `npm run game:create` builds its links from it.
 
+8. Check the setup.
+
+	```bash
+	npm run doctor
+	```
+
+	It checks the Node version, the dependencies, and each value in `.env.local`. It then asks the Supabase project for the loaded packs, which shows whether the migrations ran and whether the database knows the passcode. It stops at the first problem and prints the step that fixes it. It prints no secret.
+
 ## Commands
 
 Start the dev server:
@@ -93,6 +101,12 @@ Delete a game and all its players and answers:
 
 ```bash
 npm run game:delete -- <code>
+```
+
+Check the setup and print the next step that is missing:
+
+```bash
+npm run doctor
 ```
 
 Print the organizer passcode hash again, or create a passcode if `.env.local` has none or only the placeholder:

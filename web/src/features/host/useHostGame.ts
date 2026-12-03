@@ -1,9 +1,10 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ServerClock } from "../../lib/clock.ts";
 import type { Rpc, RpcResult } from "../../lib/rpc.ts";
 import { POLL_MS } from "../../lib/timing.ts";
 import { usePolledState } from "../../ui/usePolledState.ts";
 import { type HostState, packListSchema, hostStateSchema, type Pack } from "../../lib/contract.ts";
+import { autoRevealDelay } from "./autoReveal.ts";
 
 export type HostGame = {
   state: HostState | null;
@@ -22,7 +23,7 @@ export type HostGame = {
 
 const hostPollDelay = (state: HostState) => (state.status === "ok" ? POLL_MS.host : null);
 
-/** Poll the host view every second and run host actions, refreshing right after each one. */
+/** Poll the host view every second, run host actions, and reveal each answer once time runs out or everyone answers. */
 export function useHostGame(token: string, rpc: Rpc): HostGame {
   const load = useCallback(() => rpc("host_state", { p_host_token: token }), [rpc, token]);
   const { state, latest, offline, clock, pollNow } = usePolledState(load, hostStateSchema, hostPollDelay);
@@ -48,6 +49,18 @@ export function useHostGame(token: string, rpc: Rpc): HostGame {
     if (counting) return;
     void run("host_advance", { p_phase: current.phase, p_position: current.position });
   }, [run, busy, clock, latest]);
+
+  const advanceRef = useRef(advance);
+  useEffect(() => {
+    advanceRef.current = advance;
+  }, [advance]);
+  useEffect(() => {
+    if (state?.status !== "ok") return;
+    const delay = autoRevealDelay(state, clock.now());
+    if (delay === null) return;
+    const timer = setTimeout(() => advanceRef.current(), delay);
+    return () => clearTimeout(timer);
+  }, [state, clock]);
 
   const restart = useCallback(
     async (packId: string | null) => failureMessage(await run("host_restart", { p_pack_id: packId })),

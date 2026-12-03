@@ -3,6 +3,7 @@ export type Phase = "lobby" | "question" | "reveal" | "final";
 export const POLL_MS = {
   lobby: 4000,
   reveal: 3500,
+  answered: 3500,
   questionCap: 6000,
   final: 15000,
   host: 1000,
@@ -11,7 +12,9 @@ export const POLL_MS = {
 } as const;
 
 const JITTER_MS = 1000;
-const AFTER_CLOSE_MS = 1000;
+const QUESTION_PREFETCH_MS = 1500;
+export const AUTO_REVEAL_AFTER_CLOSE_MS = 1000;
+const REVEAL_POLL_AFTER_CLOSE_MS = AUTO_REVEAL_AFTER_CLOSE_MS + 500;
 
 type Random = () => number;
 
@@ -21,7 +24,14 @@ function jittered(ms: number, random: Random): number {
 
 /** Return the wait before the next phone poll, spreading 300 phones so their polls never arrive together. */
 export function nextPollDelay(
-  { phase, nowMs, opensAtMs, closesAtMs }: { phase: Phase; nowMs: number; opensAtMs: number | null; closesAtMs: number | null },
+  {
+    phase,
+    nowMs,
+    opensAtMs,
+    closesAtMs,
+    hasQuestion,
+    answered,
+  }: { phase: Phase; nowMs: number; opensAtMs: number | null; closesAtMs: number | null; hasQuestion: boolean; answered: boolean },
   random: Random = Math.random,
 ): number {
   switch (phase) {
@@ -32,11 +42,14 @@ export function nextPollDelay(
     case "final":
       return POLL_MS.final;
     case "question": {
-      if (opensAtMs !== null && nowMs < opensAtMs) return opensAtMs - nowMs + random() * JITTER_MS;
-      const untilClose = (closesAtMs ?? nowMs) - nowMs;
-      if (untilClose <= 0) return jittered(POLL_MS.reveal, random);
-      const spread = random() * 2 * JITTER_MS;
-      return Math.min(untilClose + AFTER_CLOSE_MS + spread, POLL_MS.questionCap + spread);
+      if (!hasQuestion) {
+        const prefetchAt = (opensAtMs ?? nowMs) - QUESTION_PREFETCH_MS;
+        return Math.max(0, prefetchAt - nowMs) + random() * JITTER_MS;
+      }
+      const untilReveal = (closesAtMs ?? nowMs) + REVEAL_POLL_AFTER_CLOSE_MS - nowMs;
+      if (untilReveal <= 0) return jittered(POLL_MS.reveal, random);
+      const cap = answered ? jittered(POLL_MS.answered, random) : POLL_MS.questionCap + random() * 2 * JITTER_MS;
+      return Math.min(untilReveal + random() * JITTER_MS, cap);
     }
     default: {
       const exhaustive: never = phase;

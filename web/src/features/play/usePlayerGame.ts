@@ -17,15 +17,25 @@ export type PlayerGame = {
   submit: (choice: number) => void;
 };
 
-const playerPollDelay = (state: PlayerState, clock: ServerClock) =>
+const pollDelay = (state: PlayerState, clock: ServerClock, answered: boolean) =>
   state.status === "ok"
-    ? nextPollDelay({ phase: state.phase, nowMs: clock.now(), opensAtMs: state.opens_at, closesAtMs: state.closes_at })
+    ? nextPollDelay({
+        phase: state.phase,
+        nowMs: clock.now(),
+        opensAtMs: state.opens_at,
+        closesAtMs: state.closes_at,
+        hasQuestion: state.choices !== null,
+        answered,
+      })
     : null;
+
+const playerPollDelay = (state: PlayerState, clock: ServerClock) =>
+  pollDelay(state, clock, state.status === "ok" && state.my_choice !== null);
 
 /** Poll the player's game on a phase-aware schedule and send answers with retries. */
 export function usePlayerGame(token: string, rpc: Rpc): PlayerGame {
   const load = useCallback(() => rpc("player_state", { p_token: token }), [rpc, token]);
-  const { state, latest, offline, clock, pollNow } = usePolledState(load, playerStateSchema, playerPollDelay);
+  const { state, latest, offline, clock, pollNow, pollWithin } = usePolledState(load, playerStateSchema, playerPollDelay);
   const [pending, setPending] = useState<PendingAnswer | null>(null);
 
   const submit = useCallback(
@@ -45,9 +55,12 @@ export function usePlayerGame(token: string, rpc: Rpc): PlayerGame {
             continue;
           }
           switch (reply.data.status) {
-            case "locked":
+            case "locked": {
               setPending({ opensAt, choice: reply.data.choice, status: "locked" });
+              const delay = latest.current ? pollDelay(latest.current, clock, true) : null;
+              if (delay !== null) pollWithin(delay);
               return;
+            }
             case "early":
               await sleep(Math.max(250, (opensAt ?? 0) - clock.now()));
               continue;
@@ -68,7 +81,7 @@ export function usePlayerGame(token: string, rpc: Rpc): PlayerGame {
         pollNow();
       })();
     },
-    [rpc, token, clock, latest, pollNow],
+    [rpc, token, clock, latest, pollNow, pollWithin],
   );
 
   return { state, offline, pending, clock, submit };

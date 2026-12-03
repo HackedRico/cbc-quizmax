@@ -62,7 +62,7 @@ Do not run the load test on the event day.
 
 1. **Start quiz** in the lobby starts a 6 second countdown on the projector and on every phone.
 2. The question opens. Players answer on their phones.
-3. **Show answer** closes the question and shows the correct choice, the vote counts, and the top 10.
+3. The projector shows the answer by itself 1 second after the timer ends, or as soon as every player has answered. It shows the correct choice, the vote counts, and the top 10. **Show answer** shows it sooner.
 4. **Next question** starts the next countdown. After the last question the button says **Final results** and opens the podium.
 
 Joining closes on its own when the second question starts.

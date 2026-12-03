@@ -115,7 +115,7 @@ Print the organizer passcode hash again, or create a passcode if `.env.local` ha
 npm run passcode
 ```
 
-Run a load test against the Supabase project. It creates a game, joins bot players, plays every question, and ends the game. Like `game:create`, it deletes every game older than 72 hours. The pack defaults to `sample`. The environment variables `PLAYERS`, `CODE`, `JOIN_WINDOW_MS`, `LOBBY_MS`, `REVEAL_MS`, and `TALK_MS` change the run. `PLAYERS` defaults to 300.
+Run a load test against the Supabase project. It creates a game, joins bot players, plays every question, and ends the game. Like `game:create`, it deletes every game older than 72 hours. The pack defaults to `sample`. The environment variables `PLAYERS`, `CODE`, `JOIN_WINDOW_MS`, `LOBBY_MS`, and `REVEAL_MS` change the run. `PLAYERS` defaults to 300.
 
 ```bash
 npm run loadtest -- [pack-id]

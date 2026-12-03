@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ServerClock } from "../web/src/lib/clock.ts";
 import { createdGameSchema, hostStateSchema, playerStateSchema, submitReplySchema } from "../web/src/lib/contract.ts";
 import type { Rpc, RpcResult } from "../web/src/lib/rpc.ts";
-import { nextPollDelay, retryDelay, sleep } from "../web/src/lib/timing.ts";
+import { AUTO_REVEAL_AFTER_CLOSE_MS, nextPollDelay, retryDelay, sleep } from "../web/src/lib/timing.ts";
 import { fail, organizerRpc } from "./env.ts";
 
 const settings = {
@@ -12,7 +12,6 @@ const settings = {
   joinWindowMs: Number(process.env.JOIN_WINDOW_MS ?? 40_000),
   lobbyMs: Number(process.env.LOBBY_MS ?? 5_000),
   revealMs: Number(process.env.REVEAL_MS ?? 8_000),
-  talkMs: Number(process.env.TALK_MS ?? 10_000),
 };
 
 const joined = z.object({ token: z.string() });
@@ -72,7 +71,16 @@ async function bot(rpc: Rpc, code: string, index: number, stop: AbortSignal): Pr
       await sleep(Math.max(0, state.opens_at - clock.now()) + thinkMs);
       await answer(rpc, token, state.position, Math.floor(Math.random() * state.choices.length));
     }
-    await sleep(nextPollDelay({ phase: state.phase, nowMs: clock.now(), opensAtMs: state.opens_at, closesAtMs: state.closes_at }));
+    await sleep(
+      nextPollDelay({
+        phase: state.phase,
+        nowMs: clock.now(),
+        opensAtMs: state.opens_at,
+        closesAtMs: state.closes_at,
+        hasQuestion: state.choices !== null,
+        answered: answered.has(state.position),
+      }),
+    );
   }
 }
 
@@ -102,12 +110,11 @@ async function host(rpc: Rpc, token: string): Promise<string[]> {
     state = await view();
     if (state.phase === "question") {
       const closesAt = state.closes_at ?? Date.now();
-      while (Date.now() < closesAt + 2500 && (state.answered ?? 0) < state.player_count) {
+      while (Date.now() < closesAt + AUTO_REVEAL_AFTER_CLOSE_MS && (state.answered ?? 0) < state.player_count) {
         await sleep(1000);
         state = await view();
       }
       report.push(`question ${state.position + 1}: ${state.answered ?? 0} of ${state.player_count} answered`);
-      await sleep(settings.talkMs);
       await advance("question", state.position);
     } else if (state.phase === "reveal") {
       await sleep(settings.revealMs);

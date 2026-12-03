@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import { type ReactElement, useEffect, useState } from "react";
 import { rpc } from "../../lib/api.ts";
 import { clearHostToken, takeHostToken } from "../../lib/session.ts";
-import { Brand, ChoiceMark, Countdown, choiceClass } from "../../ui/choices.tsx";
+import { Brand, ChoiceFace, Countdown, choiceClass } from "../../ui/choices.tsx";
 import { ordinal } from "../../ui/ordinal.ts";
 import { useNow } from "../../ui/useNow.ts";
 import type { HostedGame, Leader } from "../../lib/contract.ts";
@@ -206,7 +206,7 @@ function Question({ game, state, now }: { game: HostGame; state: HostedGame; now
   if (now < opensAt) {
     return (
       <section className="get-ready">
-        <p className="eyebrow">{heading}</p>
+        <h1 className="eyebrow">{heading}</h1>
         <Countdown seconds={Math.ceil((opensAt - now) / 1000)} />
         <p className="lede">Get your phones ready</p>
       </section>
@@ -283,8 +283,7 @@ function ChoiceBoard({
         const votes = distribution?.[index];
         return (
           <div key={index} className={`${choiceClass(index)}${dimmed ? " dimmed" : ""}${index === answer ? " correct" : ""}`}>
-            <ChoiceMark index={index} />
-            <span className="choice-text">{text}</span>
+            <ChoiceFace index={index} text={text} />
             {votes !== undefined && (
               <span className="votes">
                 <span className="bar" style={{ width: `${(votes / most) * 100}%` }} />

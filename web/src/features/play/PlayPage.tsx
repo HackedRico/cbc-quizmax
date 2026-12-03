@@ -2,7 +2,7 @@ import { type ReactElement, useEffect } from "react";
 import { rpc } from "../../lib/api.ts";
 import { navigate } from "../../lib/navigate.ts";
 import { clearPlayerSession, type PlayerSession, readPlayerSession } from "../../lib/session.ts";
-import { Brand, ChoiceMark, Countdown, ShapeSet, choiceClass } from "../../ui/choices.tsx";
+import { Brand, ChoiceFace, Countdown, ShapeSet, choiceClass } from "../../ui/choices.tsx";
 import { ordinal } from "../../ui/ordinal.ts";
 import { useNow } from "../../ui/useNow.ts";
 import { deriveScreen, type Screen } from "./screen.ts";
@@ -75,8 +75,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
           <div className={`choice-grid count-${screen.choices.length}`}>
             {screen.choices.map((text, index) => (
               <button key={index} type="button" className={choiceClass(index)} onClick={() => onPick(index)}>
-                <ChoiceMark index={index} />
-                <span className="choice-text">{text}</span>
+                <ChoiceFace index={index} text={text} />
               </button>
             ))}
           </div>
@@ -88,8 +87,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
           <p className="eyebrow">Question {screen.position + 1}</p>
           <h1>{screen.confirmed ? "Answer locked in" : "Sending your answer…"}</h1>
           <div className={`${choiceClass(screen.choice)} picked`}>
-            <ChoiceMark index={screen.choice} />
-            <span className="choice-text">{screen.choiceText}</span>
+            <ChoiceFace index={screen.choice} text={screen.choiceText} />
           </div>
           <p className="lede">Eyes on the big screen for the answer.</p>
         </div>
@@ -111,8 +109,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
             <>
               <p className="lede">The answer was</p>
               <div className={`${choiceClass(screen.answer)} answer-tile`}>
-                <ChoiceMark index={screen.answer} />
-                <span className="choice-text">{screen.answerText}</span>
+                <ChoiceFace index={screen.answer} text={screen.answerText} />
               </div>
             </>
           )}

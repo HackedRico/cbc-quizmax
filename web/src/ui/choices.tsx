@@ -9,6 +9,10 @@ const SHAPES: readonly ReactElement[] = [
 
 export const LETTERS = ["A", "B", "C", "D"] as const;
 
+function toneClass(index: number): string {
+  return `tone-${index}`;
+}
+
 function Shape({ index, className }: { index: number; className?: string }): ReactElement {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
@@ -17,7 +21,7 @@ function Shape({ index, className }: { index: number; className?: string }): Rea
   );
 }
 
-export function ChoiceMark({ index }: { index: number }): ReactElement {
+export function ChoiceFace({ index, text }: { index: number; text: string }): ReactElement {
   return (
     <>
       <Shape index={index} className="choice-art" />
@@ -25,19 +29,20 @@ export function ChoiceMark({ index }: { index: number }): ReactElement {
         <Shape index={index} />
         <span>{LETTERS[index]}</span>
       </span>
+      <span className="choice-text">{text}</span>
     </>
   );
 }
 
 export function choiceClass(index: number): string {
-  return `choice choice-${index}`;
+  return `choice ${toneClass(index)}`;
 }
 
 export function ShapeSet({ className }: { className: string }): ReactElement {
   return (
     <span className={`shape-set ${className}`} aria-hidden="true">
       {SHAPES.map((_, index) => (
-        <Shape key={index} index={index} className={`shape-${index}`} />
+        <Shape key={index} index={index} className={toneClass(index)} />
       ))}
     </span>
   );
@@ -55,11 +60,12 @@ export function Brand({ title }: { title?: string }): ReactElement {
 
 /** Show a countdown number inside the next answer shape, so each second looks different. */
 export function Countdown({ seconds }: { seconds: number }): ReactElement {
-  const index = seconds % SHAPES.length;
+  const shown = Math.max(1, seconds);
+  const index = shown % SHAPES.length;
   return (
-    <strong key={seconds} className={`countdown countdown-${index}`} role="timer">
+    <strong key={shown} className={`countdown ${toneClass(index)}`} role="timer">
       <Shape index={index} />
-      <span>{seconds}</span>
+      <span>{shown}</span>
     </strong>
   );
 }

@@ -1,10 +1,24 @@
 import type { ReactElement } from "react";
 
 const SHAPES: readonly ReactElement[] = [
-  <polygon key="triangle" points="12,3 22,20 2,20" />,
-  <polygon key="diamond" points="12,2 22,12 12,22 2,12" />,
-  <circle key="circle" cx="12" cy="12" r="9" />,
-  <rect key="square" x="4" y="4" width="16" height="16" rx="1" />,
+  <polygon key="sparkle" points="12,1 15.2,8.8 23,12 15.2,15.2 12,23 8.8,15.2 1,12 8.8,8.8" />,
+  <polygon key="hexagon" points="12,1.5 21.5,7 21.5,17 12,22.5 2.5,17 2.5,7" />,
+  <path key="bubble" d="M5 2.5h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-5.5 4.5v-4.5H5a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z" />,
+  <g key="chip">
+    <rect x="5.5" y="5.5" width="13" height="13" rx="2" />
+    <rect x="8" y="1.5" width="2" height="3.5" rx=".6" />
+    <rect x="11" y="1.5" width="2" height="3.5" rx=".6" />
+    <rect x="14" y="1.5" width="2" height="3.5" rx=".6" />
+    <rect x="8" y="19" width="2" height="3.5" rx=".6" />
+    <rect x="11" y="19" width="2" height="3.5" rx=".6" />
+    <rect x="14" y="19" width="2" height="3.5" rx=".6" />
+    <rect x="1.5" y="8" width="3.5" height="2" rx=".6" />
+    <rect x="1.5" y="11" width="3.5" height="2" rx=".6" />
+    <rect x="1.5" y="14" width="3.5" height="2" rx=".6" />
+    <rect x="19" y="8" width="3.5" height="2" rx=".6" />
+    <rect x="19" y="11" width="3.5" height="2" rx=".6" />
+    <rect x="19" y="14" width="3.5" height="2" rx=".6" />
+  </g>,
 ];
 
 export const LETTERS = ["A", "B", "C", "D"] as const;

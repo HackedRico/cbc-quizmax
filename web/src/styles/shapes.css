@@ -3,6 +3,7 @@
   stroke: var(--ink);
   stroke-width: 2;
   stroke-linejoin: round;
+  paint-order: stroke;
 }
 
 .shape-set.inline {
@@ -92,7 +93,11 @@
 }
 
 .countdown.tone-0 span {
-  padding-top: 18%;
+  scale: 0.6;
+}
+
+.countdown.tone-2 span {
+  padding-bottom: 17%;
 }
 
 @keyframes countdown-pop {

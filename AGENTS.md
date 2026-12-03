@@ -2,6 +2,8 @@
 
 Rules for any coding agent that works in this repo. [docs/setup.md](docs/setup.md) covers setup and commands, [docs/packs.md](docs/packs.md) the pack format, and [docs/how-it-works.md](docs/how-it-works.md) the game flow and the security model. [docs/runbook.md](docs/runbook.md) covers running a live event. Read the [security model](docs/how-it-works.md#security-model) before you change SQL or code that calls an RPC.
 
+To set up a local copy, start with `npm run doctor`: it names the first missing setup step. Follow [.claude/skills/supabase-setup](.claude/skills/supabase-setup/SKILL.md) to connect Supabase, and [.claude/skills/vercel-deploy](.claude/skills/vercel-deploy/SKILL.md) to deploy.
+
 ## Done
 
 A change is done when all three hold:

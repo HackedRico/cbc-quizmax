@@ -18,6 +18,7 @@
     "game:create": "node scripts/game.ts create",
     "game:delete": "node scripts/game.ts delete",
     "passcode": "node scripts/passcode.ts",
+    "doctor": "node scripts/doctor.ts",
     "loadtest": "node scripts/loadtest.ts"
   },
   "dependencies": {

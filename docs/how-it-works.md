@@ -7,6 +7,7 @@
 - Phones and the projector call Postgres functions in Supabase over its REST API. They poll on a timer. The app uses no Supabase Realtime and no accounts.
 - Each question opens after a 6 second countdown. A correct answer scores between 500 and 1000 points. Faster answers score more.
 - Joining closes on its own when the second question starts. The organizer can also close it from the lobby.
+- The **Create a game** button under the join form on `/` opens `/host`. A join link with a code hides it, so players who scan the projector QR code don't see it.
 - With no game on the screen, `/host` shows **Start a game**. The organizer types the passcode, picks a loaded pack and an optional reserved code, and the projector opens on the lobby. After **End game and delete data**, **Start a new game** opens that screen again.
 - The **Host menu** on the projector restarts the game with the same questions or switches it to another loaded pack. The podium offers the same two actions. A restart keeps the code, the projector link and the players, and sets every score to 0.
 

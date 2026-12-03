@@ -25,7 +25,7 @@ Do these steps in order on the laptop that has `.env.local`.
 	npm run game:create -- <pack-id> <code>
 	```
 
-	You can also open `/host` on the presenting laptop and use **Start a game**. That game has no projector link, so it runs only on that browser. Use `game:create` if the projector laptop might change. On a laptop that isn't yours, don't let the browser save the passcode.
+	You can also click **Create a game** on the site's front page, or open `/host`, on the presenting laptop and use **Start a game**. That game has no projector link, so it runs only on that browser. Use `game:create` if the projector laptop might change. On a laptop that isn't yours, don't let the browser save the passcode.
 
 5. Save the three printed lines in a private place, such as a password manager. You need the projector link again if the projector laptop changes.
 6. Put the game code and the join link on a slide. The join link has the form `https://your-app.vercel.app/?code=123456`. The projector lobby also shows the code and a QR code.

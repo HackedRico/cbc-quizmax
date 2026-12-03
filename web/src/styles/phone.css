@@ -41,6 +41,22 @@
   font-size: 44px;
 }
 
+.host-entry {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.host-entry .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  text-decoration: none;
+}
+
 .join label {
   margin-top: 16px;
   font-size: 15px;

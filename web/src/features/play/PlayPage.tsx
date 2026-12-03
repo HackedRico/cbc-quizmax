@@ -2,7 +2,7 @@ import { type ReactElement, useEffect } from "react";
 import { rpc } from "../../lib/api.ts";
 import { navigate } from "../../lib/navigate.ts";
 import { clearPlayerSession, type PlayerSession, readPlayerSession } from "../../lib/session.ts";
-import { ChoiceMark, choiceClass } from "../../ui/choices.tsx";
+import { Brand, ChoiceFace, Countdown, ShapeSet, choiceClass } from "../../ui/choices.tsx";
 import { ordinal } from "../../ui/ordinal.ts";
 import { useNow } from "../../ui/useNow.ts";
 import { deriveScreen, type Screen } from "./screen.ts";
@@ -25,7 +25,7 @@ function PlayerGameView({ session }: { session: PlayerSession }): ReactElement {
   return (
     <main className="phone">
       <header className="phone-bar">
-        <span className="brand">CBC Quizmax</span>
+        <Brand />
         <span className="muted">{progress ?? session.nickname}</span>
       </header>
       {game.offline && (
@@ -44,7 +44,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
   switch (screen.kind) {
     case "lobby":
       return (
-        <div className="stack">
+        <div className="stack center">
           <div className="check-badge" aria-hidden="true">
             ✓
           </div>
@@ -61,7 +61,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
         <div className="stack center">
           <p className="eyebrow">Question {screen.position + 1}</p>
           <h1>Get ready</h1>
-          <strong className="countdown">{screen.secondsLeft}</strong>
+          <Countdown seconds={screen.secondsLeft} />
         </div>
       );
     case "question":
@@ -75,8 +75,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
           <div className={`choice-grid count-${screen.choices.length}`}>
             {screen.choices.map((text, index) => (
               <button key={index} type="button" className={choiceClass(index)} onClick={() => onPick(index)}>
-                <ChoiceMark index={index} />
-                <span className="choice-text">{text}</span>
+                <ChoiceFace index={index} text={text} />
               </button>
             ))}
           </div>
@@ -84,12 +83,11 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
       );
     case "sent":
       return (
-        <div className="stack">
+        <div className="stack center">
           <p className="eyebrow">Question {screen.position + 1}</p>
           <h1>{screen.confirmed ? "Answer locked in" : "Sending your answer…"}</h1>
-          <div className={choiceClass(screen.choice)}>
-            <ChoiceMark index={screen.choice} />
-            <span className="choice-text">{screen.choiceText}</span>
+          <div className={`${choiceClass(screen.choice)} picked`}>
+            <ChoiceFace index={screen.choice} text={screen.choiceText} />
           </div>
           <p className="lede">Eyes on the big screen for the answer.</p>
         </div>
@@ -104,10 +102,17 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
     case "result": {
       const correct = screen.choice === screen.answer;
       return (
-        <div className="stack">
+        <div className="stack center">
           <div className={correct ? "result-badge good" : "result-badge"}>{correct ? "Correct" : screen.choice === null ? "No answer" : "Not quite"}</div>
           <h1>{correct ? `+${screen.points} points` : "0 points"}</h1>
-          {!correct && <p className="lede">The answer was {screen.answerText}.</p>}
+          {!correct && (
+            <>
+              <p className="lede">The answer was</p>
+              <div className={`${choiceClass(screen.answer)} answer-tile`}>
+                <ChoiceFace index={screen.answer} text={screen.answerText} />
+              </div>
+            </>
+          )}
           <div className="card row">
             <div>
               <strong className="big-number">{ordinal(screen.rank)}</strong>
@@ -124,6 +129,7 @@ function PhoneScreen({ screen, onPick }: { screen: Screen; onPick: (choice: numb
     case "final":
       return (
         <div className="stack center">
+          <ShapeSet className="hero" />
           <p className="eyebrow">Final results</p>
           <h1>You finished {ordinal(screen.rank)}</h1>
           <strong className="big-number">{screen.total} points</strong>

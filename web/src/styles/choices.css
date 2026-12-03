@@ -1,0 +1,145 @@
+.choice-grid {
+  flex: 1;
+  min-height: 300px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+  gap: 14px;
+  padding-bottom: 4px;
+}
+
+.choice-grid.count-2 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.choice {
+  position: relative;
+  overflow: hidden;
+  border: var(--edge);
+  border-radius: 18px;
+  background: var(--tone);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  box-shadow: var(--press);
+}
+
+.choice-grid .choice {
+  container-type: inline-size;
+}
+
+.choice-grid .choice-text {
+  font-size: clamp(16px, 16cqi, 21px);
+}
+
+.choice-board .choice {
+  container-type: size;
+}
+
+button.choice {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 80ms, box-shadow 80ms;
+}
+
+button.choice:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.tone-0 {
+  --tone: var(--choice-0);
+}
+
+.tone-1 {
+  --tone: var(--choice-1);
+}
+
+.tone-2 {
+  --tone: var(--choice-2);
+}
+
+.tone-3 {
+  --tone: var(--choice-3);
+}
+
+.choice-mark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.choice-mark svg {
+  width: 26px;
+  height: 26px;
+  fill: var(--ink);
+}
+
+.choice-art {
+  position: absolute;
+  right: -24px;
+  bottom: -28px;
+  width: 110px;
+  height: 110px;
+  fill: rgb(26 26 24 / 11%);
+  pointer-events: none;
+}
+
+.choice-grid .choice-art,
+.choice-board .choice-art {
+  top: 50%;
+  right: -34cqmin;
+  bottom: auto;
+  width: 110cqmin;
+  height: 110cqmin;
+  transform: translateY(-50%);
+}
+
+.choice.picked {
+  min-height: clamp(180px, 36vh, 340px);
+  padding: 20px;
+}
+
+.picked .choice-mark {
+  font-size: 26px;
+}
+
+.picked .choice-mark svg {
+  width: 30px;
+  height: 30px;
+}
+
+.picked .choice-art {
+  right: -40px;
+  bottom: -40px;
+  width: 220px;
+  height: 220px;
+}
+
+.picked .choice-text {
+  font-size: 32px;
+}
+
+.choice.answer-tile {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  box-shadow: none;
+}
+
+.choice-text {
+  position: relative;
+  font-size: 21px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  hyphens: auto;
+}

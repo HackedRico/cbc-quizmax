@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import { type ReactElement, useEffect, useState } from "react";
 import { rpc } from "../../lib/api.ts";
 import { clearHostToken, takeHostToken } from "../../lib/session.ts";
-import { ChoiceMark, choiceClass } from "../../ui/choices.tsx";
+import { Brand, ChoiceFace, Countdown, choiceClass } from "../../ui/choices.tsx";
 import { ordinal } from "../../ui/ordinal.ts";
 import { useNow } from "../../ui/useNow.ts";
 import type { HostedGame, Leader } from "../../lib/contract.ts";
@@ -74,16 +74,20 @@ function HostView({ token }: { token: string }): ReactElement {
   return (
     <main className="projector">
       <header className="projector-bar">
-        <span className="brand">CBC Quizmax · {state.title}</span>
+        <Brand title={state.title} />
         <span className="bar-end">
           {game.actionError && (
             <span className="error" role="alert">
               {game.actionError}
             </span>
           )}
-          <span className="muted">
-            {game.offline ? "Reconnecting…" : `Join at ${location.host} · code ${formatCode(state.code)}`}
-          </span>
+          {game.offline ? (
+            <span className="muted">Reconnecting…</span>
+          ) : (
+            <span className="muted">
+              Join at {location.host} with code <span className="code-chip">{formatCode(state.code)}</span>
+            </span>
+          )}
           <button type="button" className="menu-button" aria-haspopup="dialog" onClick={() => setMenu("actions")}>
             Host menu
           </button>
@@ -129,7 +133,7 @@ function formatCode(code: string): string {
 function NextButton({ game, label }: { game: HostGame; label: string }): ReactElement {
   return (
     <button type="button" className="button primary next" disabled={game.busy} onClick={game.advance}>
-      {label} →
+      {label}
     </button>
   );
 }
@@ -202,8 +206,8 @@ function Question({ game, state, now }: { game: HostGame; state: HostedGame; now
   if (now < opensAt) {
     return (
       <section className="get-ready">
-        <p className="eyebrow">{heading}</p>
-        <h1 className="countdown">{Math.ceil((opensAt - now) / 1000)}</h1>
+        <h1 className="eyebrow">{heading}</h1>
+        <Countdown seconds={Math.ceil((opensAt - now) / 1000)} />
         <p className="lede">Get your phones ready</p>
       </section>
     );
@@ -212,11 +216,15 @@ function Question({ game, state, now }: { game: HostGame; state: HostedGame; now
   const secondsLeft = Math.max(0, Math.ceil((closesAt - now) / 1000));
   const answered = state.answered ?? 0;
   const done = secondsLeft === 0 || (state.player_count > 0 && answered >= state.player_count);
+  const remaining = done ? 0 : Math.min(1, (closesAt - now) / Math.max(1, closesAt - opensAt));
   return (
     <section className="question">
       <div className="row">
         <p className="eyebrow">{heading}</p>
         <span className={done ? "timer done" : "timer"}>{done ? "Time's up" : secondsLeft}</span>
+      </div>
+      <div className="fuse" aria-hidden="true">
+        <span style={{ width: `${remaining * 100}%` }} />
       </div>
       <h1 className="prompt">{state.prompt}</h1>
       <ChoiceBoard choices={state.choices ?? []} answer={null} distribution={null} />
@@ -275,8 +283,7 @@ function ChoiceBoard({
         const votes = distribution?.[index];
         return (
           <div key={index} className={`${choiceClass(index)}${dimmed ? " dimmed" : ""}${index === answer ? " correct" : ""}`}>
-            <ChoiceMark index={index} />
-            <span className="choice-text">{text}</span>
+            <ChoiceFace index={index} text={text} />
             {votes !== undefined && (
               <span className="votes">
                 <span className="bar" style={{ width: `${(votes / most) * 100}%` }} />

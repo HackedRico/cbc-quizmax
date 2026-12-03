@@ -87,9 +87,9 @@ If you move to another laptop or browser, open the saved projector link from `ga
 ### Someone picks an offensive nickname
 
 1. In the lobby, click the nickname and confirm. The player leaves the game and the name disappears.
-2. Tick **Close joining**, so the person cannot join again under another name. Untick it to let latecomers in.
+2. Switch on **Close joining**, so the person cannot join again under another name. Switch it off to let latecomers in.
 
-If many junk names arrive at once, tick **Close joining** first, then click **Remove everyone from the last 30 seconds** and confirm. Players who joined in those 30 seconds must join again with a new nickname.
+If many junk names arrive at once, switch on **Close joining** first, then click **Remove everyone from the last 30 seconds** and confirm. Players who joined in those 30 seconds must join again with a new nickname.
 
 You can remove players only from the lobby screen. The lobby list shows the 80 newest players, so remove a name soon after it appears.
 

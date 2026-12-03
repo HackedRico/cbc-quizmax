@@ -85,9 +85,12 @@ export function JoinPage(): ReactElement {
         </button>
       </form>
       {codeFromLink === "" && (
-        <p className="hint host-link">
-          Running an event? <a href="/host">Create a game</a>
-        </p>
+        <div className="host-entry">
+          <p className="hint">Running an event?</p>
+          <a className="button" href="/host">
+            Create a game
+          </a>
+        </div>
       )}
     </main>
   );

@@ -41,14 +41,20 @@
   font-size: 44px;
 }
 
-.host-link {
-  margin-top: 20px;
+.host-entry {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   text-align: center;
 }
 
-.host-link a {
-  color: var(--accent-ink);
-  font-weight: 600;
+.host-entry .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  text-decoration: none;
 }
 
 .join label {

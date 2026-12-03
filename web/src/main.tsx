@@ -6,7 +6,13 @@ import { PlayPage } from "./features/play/index.ts";
 import "@fontsource/lora/400.css";
 import "@fontsource/lora/500.css";
 import "@fontsource-variable/bricolage-grotesque/wdth.css";
-import "./styles.css";
+import "./styles/base.css";
+import "./styles/shapes.css";
+import "./styles/choices.css";
+import "./styles/phone.css";
+import "./styles/projector.css";
+import "./styles/host-menu.css";
+import "./styles/motion.css";
 
 const HostPage = lazy(() => import("./features/host/index.ts").then(({ HostPage }) => ({ default: HostPage })));
 

@@ -12,6 +12,7 @@ export type PolledState<T> = {
   offline: boolean;
   clock: ServerClock;
   pollNow: () => void;
+  pollWithin: (ms: number) => void;
 };
 
 /** Poll `load` while the page is visible, back off after failures, and stop once `nextDelayMs` returns null. */
@@ -25,6 +26,7 @@ export function usePolledState<T extends { server_now: string }>(
   const [failures, setFailures] = useState(0);
   const latest = useRef<T | null>(null);
   const pollRef = useRef<() => void>(() => {});
+  const pollWithinRef = useRef<(ms: number) => void>(() => {});
 
   useEffect(() => {
     let stopped = false;
@@ -32,10 +34,14 @@ export function usePolledState<T extends { server_now: string }>(
     let pollAgain = false;
     let failureCount = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let dueAt = Infinity;
 
     const schedule = (ms: number) => {
       clearTimeout(timer);
-      if (!document.hidden) timer = setTimeout(poll, ms);
+      dueAt = Infinity;
+      if (document.hidden) return;
+      dueAt = Date.now() + ms;
+      timer = setTimeout(poll, ms);
     };
 
     async function poll(): Promise<void> {
@@ -71,6 +77,9 @@ export function usePolledState<T extends { server_now: string }>(
       if (!document.hidden) void poll();
     };
     pollRef.current = () => void poll();
+    pollWithinRef.current = (ms) => {
+      if (!inFlight && Date.now() + ms < dueAt) schedule(ms);
+    };
     document.addEventListener("visibilitychange", onVisibility);
     void poll();
     return () => {
@@ -81,5 +90,6 @@ export function usePolledState<T extends { server_now: string }>(
   }, [load, schema, nextDelayMs, clock]);
 
   const pollNow = useCallback(() => pollRef.current(), []);
-  return { state, latest, offline: failures >= OFFLINE_AFTER_FAILURES, clock, pollNow };
+  const pollWithin = useCallback((ms: number) => pollWithinRef.current(ms), []);
+  return { state, latest, offline: failures >= OFFLINE_AFTER_FAILURES, clock, pollNow, pollWithin };
 }

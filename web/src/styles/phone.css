@@ -41,6 +41,16 @@
   font-size: 44px;
 }
 
+.host-link {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.host-link a {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
 .join label {
   margin-top: 16px;
   font-size: 15px;

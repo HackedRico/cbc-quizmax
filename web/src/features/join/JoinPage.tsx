@@ -84,6 +84,11 @@ export function JoinPage(): ReactElement {
           {busy ? "Joining…" : "Join game"}
         </button>
       </form>
+      {codeFromLink === "" && (
+        <p className="hint host-link">
+          Running an event? <a href="/host">Create a game</a>
+        </p>
+      )}
     </main>
   );
 }

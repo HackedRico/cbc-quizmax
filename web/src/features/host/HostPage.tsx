@@ -205,7 +205,7 @@ function Lobby({ game, state }: { game: HostGame; state: HostedGame }): ReactEle
         </ul>
         <div className="controls">
           <label className="toggle">
-            <input type="checkbox" checked={state.join_locked} onChange={(event) => game.setJoinLocked(event.target.checked)} />
+            <input type="checkbox" role="switch" checked={state.join_locked} onChange={(event) => game.setJoinLocked(event.target.checked)} />
             Close joining
           </label>
           <NextButton game={game} label="Start quiz" />

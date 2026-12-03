@@ -181,14 +181,54 @@
 .toggle {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 0.6);
-  font-weight: 700;
+  gap: calc(var(--u) * 0.9);
+  font-size: calc(var(--u) * 1.4);
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
 }
 
 .toggle input {
-  width: calc(var(--u) * 1.4);
-  height: calc(var(--u) * 1.4);
-  accent-color: var(--accent-ink);
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: calc(var(--u) * 4.4);
+  height: calc(var(--u) * 2.4);
+  margin: 0;
+  border: calc(var(--u) * 0.16) solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 calc(var(--u) * 0.3) 0 var(--ink);
+  cursor: pointer;
+  transition: background 160ms;
+}
+
+.toggle input::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--u) * 0.24);
+  width: calc(var(--u) * 1.6);
+  height: calc(var(--u) * 1.6);
+  box-sizing: border-box;
+  border: calc(var(--u) * 0.16) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  transform: translateY(-50%);
+  transition: transform 180ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.toggle input:checked {
+  background: var(--accent);
+}
+
+.toggle input:checked::before {
+  transform: translate(calc(var(--u) * 2), -50%);
+}
+
+.toggle input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .get-ready {

@@ -141,9 +141,11 @@ These runs used `npm run loadtest` against the Supabase Free plan on the Nano co
 - 300 simulated players that polled every 2 seconds ran clean. The p99 latency stayed under 250 ms.
 - A 300-player run on 2026-12-02 started while the project was still slow from earlier runs. For the first 3 minutes, while bots joined and waited in the lobby, the p95 time at the database was 3 to 5 seconds, and 7 joins timed out. Every question after that ran with a p95 under 20 ms.
 - Repeated back-to-back runs with 600 players made requests stall for 10 to 200 seconds. The time went outside SQL execution. The project recovered after the load stopped.
+- A 300-player run later on 2026-12-02 used phones that fetched the question 1.5 seconds before it opened. Each question start sent about 270 polls in one second. On 2 of 6 question starts those polls waited 1 to 6 seconds at the Supabase API while SQL took under a millisecond. Seconds with the normal 75 to 95 polls stayed under 200 ms.
 
-The game follows three rules from these runs:
+The game follows four rules from these runs:
 
 - Do not load test on the event day.
 - Keep phone polling phase-aware. `nextPollDelay` in `web/src/lib/timing.ts` sets the delay for each phase.
+- Never time every phone's poll to one moment, such as a question opening. The test in `web/src/lib/timing.test.ts` checks that a question start adds no burst.
 - Keep one write per answer. `submit_answer` inserts one row and changes nothing else.

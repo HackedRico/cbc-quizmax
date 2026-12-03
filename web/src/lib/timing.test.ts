@@ -3,9 +3,30 @@ import { AUTO_REVEAL_AFTER_CLOSE_MS, nextPollDelay, POLL_MS, retryDelay } from "
 
 const always = (value: number) => () => value;
 
-const lobby = { phase: "lobby", nowMs: 0, opensAtMs: null, closesAtMs: null, hasQuestion: false, answered: false } as const;
-const countdown = { phase: "question", nowMs: 0, opensAtMs: 6000, closesAtMs: 26_000, hasQuestion: false, answered: false } as const;
-const open = { phase: "question", nowMs: 10_000, opensAtMs: 6000, closesAtMs: 26_000, hasQuestion: true, answered: false } as const;
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function busiestSecond(timesMs: number[]): number {
+  const sorted = timesMs.toSorted((a, b) => a - b);
+  let busiest = 0;
+  for (let end = 0, start = 0; end < sorted.length; end += 1) {
+    while ((sorted[end] ?? 0) - (sorted[start] ?? 0) >= 1000) start += 1;
+    busiest = Math.max(busiest, end - start + 1);
+  }
+  return busiest;
+}
+
+const lobby = { phase: "lobby", nowMs: 0, closesAtMs: null, answered: false } as const;
+const OPENS_AT_MS = 6000;
+const countdown = { phase: "question", nowMs: 0, closesAtMs: 26_000, answered: false } as const;
+const open = { phase: "question", nowMs: 10_000, closesAtMs: 26_000, answered: false } as const;
 
 describe("nextPollDelay", () => {
   it("spreads lobby polls around the lobby interval", () => {
@@ -13,16 +34,27 @@ describe("nextPollDelay", () => {
     expect(nextPollDelay(lobby, always(1))).toBe(POLL_MS.lobby + 500);
   });
 
-  it("fetches the question before the countdown ends, so it appears on time", () => {
+  it("waits through the countdown once the question has arrived", () => {
     for (const random of [always(0), always(1)]) {
-      const pollAt = countdown.nowMs + nextPollDelay(countdown, random);
-      expect(pollAt).toBeLessThan(countdown.opensAtMs);
-      expect(pollAt).toBeGreaterThan(countdown.opensAtMs - 2000);
+      expect(countdown.nowMs + nextPollDelay(countdown, random)).toBeGreaterThanOrEqual(OPENS_AT_MS);
     }
   });
 
-  it("asks again within a second when the question has not arrived in time", () => {
-    expect(nextPollDelay({ ...countdown, nowMs: 5800 }, always(1))).toBeLessThanOrEqual(1000);
+  it.each(["lobby", "reveal"] as const)("adds no burst of polls when 300 phones go from the %s to a question", (before) => {
+    for (const seed of [1, 7, 42]) {
+      const random = seeded(seed);
+      const polls: number[] = [];
+      for (let phone = 0; phone < 300; phone += 1) {
+        let nowMs = -12_000 + random() * 4500;
+        while (nowMs < OPENS_AT_MS + 2000) {
+          polls.push(nowMs);
+          const phase = nowMs < 0 ? before : "question";
+          nowMs += nextPollDelay({ ...countdown, phase, nowMs }, random);
+        }
+      }
+      const steady = busiestSecond(polls.filter((ms) => ms >= -7000 && ms < 0));
+      expect(busiestSecond(polls.filter((ms) => ms >= 0))).toBeLessThanOrEqual(steady);
+    }
   });
 
   it("checks for the reveal often once the player has answered", () => {

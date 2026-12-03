@@ -25,6 +25,8 @@ Do these steps in order on the laptop that has `.env.local`.
 	npm run game:create -- <pack-id> <code>
 	```
 
+	You can also open `/host` on the presenting laptop and use **Start a game**. That game has no projector link, so it runs only on that browser. Use `game:create` if the projector laptop might change. On a laptop that isn't yours, don't let the browser save the passcode.
+
 5. Save the three printed lines in a private place, such as a password manager. You need the projector link again if the projector laptop changes.
 6. Put the game code and the join link on a slide. The join link has the form `https://your-app.vercel.app/?code=123456`. The projector lobby also shows the code and a QR code.
 7. Open the projector link on the presenting laptop in a normal browser window. A private window deletes the host token when it closes.
@@ -43,7 +45,7 @@ The code and the projector link stay the same.
 
 1. Open `/host` on the presenting laptop. The page reads the host token from `localStorage`.
 2. Check that the projector shows the lobby.
-3. If the projector shows **This game is over**, create the game again with the reserved code and open the new projector link. The code and the join link stay the same.
+3. If the projector shows **This game is over**, click **Start a new game**, type the organizer passcode, and start the game again with the reserved code. The code and the join link stay the same. You can also create it with `game:create` and open the new projector link.
 
 	```bash
 	npm run game:create -- <pack-id> <code>
@@ -80,7 +82,7 @@ Do not run any script against the Supabase project while the game runs.
 
 Reload the page. The host token is in `localStorage`, and the game state is in the database, so a reload loses nothing. The question timer keeps running on the server during the reload.
 
-If you move to another laptop or browser, open the saved projector link from `game:create`.
+If you move to another laptop or browser, open the saved projector link from `game:create`. A game from **Start a game** has no projector link and stays on the browser that started it.
 
 ### Someone picks an offensive nickname
 

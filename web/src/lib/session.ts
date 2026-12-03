@@ -30,6 +30,10 @@ export function takeHostToken(confirmReplace: () => boolean): string | null {
   return localStorage.getItem(HOST_KEY);
 }
 
+export function saveHostToken(token: string): void {
+  localStorage.setItem(HOST_KEY, token);
+}
+
 export function clearHostToken(): void {
   localStorage.removeItem(HOST_KEY);
 }

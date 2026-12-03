@@ -1,0 +1,67 @@
+.pack-choices {
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.pack-choices legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.join .pack-choice {
+  margin: 0;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.pack-choice:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+
+.pack-choice input {
+  grid-row: span 2;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent-ink);
+}
+
+.pack-choice strong {
+  font-size: 16px;
+}
+
+.pack-choice span {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.pack-choice:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.start-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.start-actions .button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}

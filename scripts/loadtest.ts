@@ -75,9 +75,7 @@ async function bot(rpc: Rpc, code: string, index: number, stop: AbortSignal): Pr
       nextPollDelay({
         phase: state.phase,
         nowMs: clock.now(),
-        opensAtMs: state.opens_at,
         closesAtMs: state.closes_at,
-        hasQuestion: state.choices !== null,
         answered: answered.has(state.position),
       }),
     );

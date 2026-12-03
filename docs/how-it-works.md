@@ -12,7 +12,7 @@
 
 ## Polling
 
-Phones poll every 3 to 8 seconds, depending on the phase, once more when a question opens, and once more right after it closes. The server sends the question text only when the countdown ends. On the final screen they poll every 15 seconds. Each poll waits a random extra amount, so 300 phones do not poll at once. The projector polls every second. Each answer is one write.
+Phones poll every 3 to 8 seconds, depending on the phase, and once more right after a question closes. The server sends the question text from the start of the countdown, so the poll that first sees the countdown also brings the question. The phone keeps it hidden until the countdown ends and does not poll again until the question is open. On the final screen they poll every 15 seconds. Each poll waits a random extra amount, so 300 phones do not poll at once. The projector polls every second. Each answer is one write.
 
 ## Security model
 

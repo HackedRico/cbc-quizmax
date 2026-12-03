@@ -12,7 +12,6 @@ export const POLL_MS = {
 } as const;
 
 const JITTER_MS = 1000;
-const QUESTION_PREFETCH_MS = 1500;
 export const AUTO_REVEAL_AFTER_CLOSE_MS = 1000;
 const REVEAL_POLL_AFTER_CLOSE_MS = AUTO_REVEAL_AFTER_CLOSE_MS + 500;
 
@@ -27,11 +26,9 @@ export function nextPollDelay(
   {
     phase,
     nowMs,
-    opensAtMs,
     closesAtMs,
-    hasQuestion,
     answered,
-  }: { phase: Phase; nowMs: number; opensAtMs: number | null; closesAtMs: number | null; hasQuestion: boolean; answered: boolean },
+  }: { phase: Phase; nowMs: number; closesAtMs: number | null; answered: boolean },
   random: Random = Math.random,
 ): number {
   switch (phase) {
@@ -42,10 +39,6 @@ export function nextPollDelay(
     case "final":
       return POLL_MS.final;
     case "question": {
-      if (!hasQuestion) {
-        const prefetchAt = (opensAtMs ?? nowMs) - QUESTION_PREFETCH_MS;
-        return Math.max(0, prefetchAt - nowMs) + random() * JITTER_MS;
-      }
       const untilReveal = (closesAtMs ?? nowMs) + REVEAL_POLL_AFTER_CLOSE_MS - nowMs;
       if (untilReveal <= 0) return jittered(POLL_MS.reveal, random);
       const cap = answered ? jittered(POLL_MS.answered, random) : POLL_MS.questionCap + random() * 2 * JITTER_MS;

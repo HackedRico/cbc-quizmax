@@ -21,7 +21,7 @@ A change is done when all three hold:
 
 - Change the schema with a new file in `supabase/migrations`, named `YYYYMMDDHHMMSS_<change>.sql`. Deployed projects have already run the existing files, so an edit to one never reaches them.
 - Tables live in the `quiz` schema, with row level security on and no policies. Clients reach data only through `security definer` functions in `public`. Each one sets `search_path = ''` and has its own `grant execute ... to anon, authenticated`. Give a new function the same shape.
-- A function that `anon` can call returns only what its caller may see. A player gets the question text once the countdown ends, and the answer in the reveal phase. Tokens and the passcode are stored as hashes from `quiz.hash_token`.
+- A function that `anon` can call returns only what its caller may see. A player gets the question text when the countdown starts, and the answer in the reveal phase. Tokens and the passcode are stored as hashes from `quiz.hash_token`.
 - Cover each new or changed function in `tests/db.test.ts`, the rejected calls included.
 - Keep one write per answer, and keep polling phase-aware through `nextPollDelay` in `web/src/lib/timing.ts`. The free Supabase tier stalls under more load. See [load test findings](docs/runbook.md#load-test-findings).
 

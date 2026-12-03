@@ -161,7 +161,7 @@ function Lobby({ game, state }: { game: HostGame; state: HostedGame }): ReactEle
   const joinUrl = `${location.origin}/?code=${state.code}`;
   const [qr, setQr] = useState<string | null>(null);
   useEffect(() => {
-    void QRCode.toDataURL(joinUrl, { margin: 1, width: 480 }).then(setQr);
+    void QRCode.toString(joinUrl, { type: "svg", margin: 1 }).then((svg) => setQr(`data:image/svg+xml,${encodeURIComponent(svg)}`));
   }, [joinUrl]);
 
   return (

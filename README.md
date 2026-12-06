@@ -7,6 +7,16 @@ Quizmax is a live quiz game built for Claude Builder Club at UMD events. The pro
 	<img src="docs/images/phone.png" alt="A phone showing the same question" width="22%">
 </p>
 
+## Status
+
+The workshop ran on 2026-12-04. Production is paused. The Supabase project and the Vercel project are both paused, and the deployed site returns `DEPLOYMENT_PAUSED`. The database holds no games, players or answers.
+
+To bring production back:
+
+1. Unpause the Supabase project in the Supabase dashboard.
+2. Unpause the Vercel project in its settings.
+3. Follow [The day before](docs/runbook.md#the-day-before) in the runbook.
+
 ## What it does
 
 - Players scan a code or open the site, type a 6-digit game code and a nickname, and play. No app or account.

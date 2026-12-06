@@ -52,7 +52,7 @@ The code and the projector link stay the same.
 	```
 
 4. About 15 minutes before players arrive, join from your own phone and remove yourself from the lobby. After an idle period, the first requests to the Supabase project can take several seconds. Your join wakes the project before 300 phones join at once.
-5. To warm up the room as well, run the `umd-warmup` pack as its own game first. End it, then open the projector link for the main game.
+5. To warm up the room as well, load a short pack and run it as its own game first. End it, then open the projector link for the main game.
 
 Do not run the load test on the event day.
 
